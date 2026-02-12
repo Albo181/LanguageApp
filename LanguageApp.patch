@@ -1,0 +1,4359 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000000000000000000000000000000000000..95d2f324f9311d4dc2d154047c3ec6be622cc1fa
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,2 @@
++DATABASE_URL="file:./dev.db"
++JWT_SECRET="change-me-to-a-long-random-value"
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..812e9601c40a0725b53b472bf5a3f5c079a2fd4a
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,99 @@
++# FluentForge
++
++A Duolingo-inspired (but visually distinct) English practice platform for adult learners, built with **Next.js App Router + TypeScript + Tailwind + Prisma**.
++
++## What’s built
++
++### Public experience
++- `/` marketing homepage with sticky nav, hero, feature cards, dashboard preview, social proof, FAQ accordion, and footer.
++- `/pricing` with free vs pro structure and upgrade CTAs.
++- `/login`, `/register`, `/forgot-password` pages.
++
++### Auth + security
++- Email/password registration and login with `bcryptjs` password hashing.
++- Cookie-based JWT session (`httpOnly`, `sameSite=lax`, secure in production).
++- Server-side route protection for `/app/*`.
++- In-memory rate limiting for auth endpoints (dev-friendly baseline).
++
++### Learning app
++- `/app` dashboard with:
++  - level, XP, streak, accuracy summary
++  - continue/recommended CTA
++  - mode cards
++  - skill map progress bars
++  - recent activity list
++- `/app/practice` reusable exercise engine:
++  - Gap-fill
++  - Correct-form MCQ
++  - Sentence ordering
++  - Dictation (Web Speech synthesis fallback)
++  - Mini-dialogue text response
++- `/app/business` scenario packs for meetings, presentations, email writing, negotiation, small talk.
++- Phrase bookmark feature for useful professional expressions.
++
++### Progression + data
++- XP, level, streak, daily XP cap for Free users.
++- Attempts persisted with response + time spent.
++- Per-skill accuracy tracking.
++- Exercise reporting (`Report item`).
++- 100 seeded exercises:
++  - 60 General English (A2–C1)
++  - 40 Business English (B1–C1)
++
++## Database models (high-level)
++- `User`
++- `Exercise`
++- `Attempt`
++- `SkillStats`
++- `Activity`
++- `PhraseBookmark`
++- `ReportedItem`
++
++## Fastest start (one command)
++```bash
++npm run dev:easy
++```
++This will:
++- create `.env` from `.env.example` (if needed)
++- install dependencies (if needed)
++- run Prisma schema push + seed
++- start the app at `http://localhost:3000`
++
++You can also click **Try demo** on the homepage/header for instant login.
++
++## Local setup
++1. Install dependencies:
++   ```bash
++   npm install
++   ```
++2. Copy env file:
++   ```bash
++   cp .env.example .env
++   ```
++3. Create DB schema:
++   ```bash
++   npm run db:push
++   ```
++4. Seed demo user + exercises:
++   ```bash
++   npm run seed
++   ```
++5. Start app:
++   ```bash
++   npm run dev
++   ```
++
++Demo account:
++- `demo@fluentforge.dev`
++- `password123`
++
++## Environment variables
++- `DATABASE_URL` (default SQLite file)
++- `JWT_SECRET`
++
++## What’s next
++- Proper drag-and-drop sentence ordering interactions.
++- Real password reset flow with email tokens.
++- Rich analytics and goal-setting dashboards.
++- Production-grade distributed rate limiter.
++- Payments + subscription backend for Pro.
+diff --git a/app/api/attempt/route.ts b/app/api/attempt/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..843787ecff734d597b654d8fd216560641ca8013
+--- /dev/null
++++ b/app/api/attempt/route.ts
+@@ -0,0 +1,76 @@
++import { NextRequest, NextResponse } from "next/server";
++import { z } from "zod";
++import { prisma } from "@/lib/prisma";
++import { requireApiSession } from "@/lib/auth";
++
++const schema = z.object({
++  exerciseId: z.string(),
++  response: z.string(),
++  correct: z.boolean(),
++  timeSpentSec: z.number().int().min(0)
++});
++
++export async function POST(req: NextRequest) {
++  let session: { userId: string; email: string; role: string };
++  try {
++    session = await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const parsed = schema.safeParse(await req.json());
++  if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
++
++  const [user, exercise] = await Promise.all([
++    prisma.user.findUnique({ where: { id: session.userId } }),
++    prisma.exercise.findUnique({ where: { id: parsed.data.exerciseId } })
++  ]);
++
++  if (!user || !exercise) return NextResponse.json({ error: "Not found" }, { status: 404 });
++
++  const baseXp = parsed.data.correct ? exercise.xp : Math.ceil(exercise.xp / 3);
++  const freeCap = 120;
++  const remainingToday = Math.max(0, freeCap - user.dailyXp);
++  const xpAwarded = user.tier === "PRO" ? baseXp : Math.min(baseXp, remainingToday);
++
++  const today = new Date();
++  const newDay = !user.lastStudyAt || user.lastStudyAt.toDateString() !== today.toDateString();
++  const nextDailyXp = newDay ? xpAwarded : user.dailyXp + xpAwarded;
++  const totalXp = user.xp + xpAwarded;
++  const level = Math.floor(totalXp / 120) + 1;
++
++  await prisma.$transaction(async (tx) => {
++    await tx.attempt.create({ data: { ...parsed.data, userId: session.userId, xpAwarded } });
++
++    const existing = await tx.skillStats.findUnique({ where: { userId_skill: { userId: session.userId, skill: exercise.skill } } });
++    const attempts = (existing?.attempts || 0) + 1;
++    const correct = (existing?.correct || 0) + (parsed.data.correct ? 1 : 0);
++
++    await tx.skillStats.upsert({
++      where: { userId_skill: { userId: session.userId, skill: exercise.skill } },
++      create: { userId: session.userId, skill: exercise.skill, attempts, correct, accuracy: correct / attempts },
++      update: { attempts, correct, accuracy: correct / attempts }
++    });
++
++    await tx.activity.create({
++      data: {
++        userId: session.userId,
++        label: parsed.data.correct ? "Correct answer" : "Attempted exercise",
++        metadata: `${exercise.topic} • ${exercise.cefr} • +${xpAwarded} XP`
++      }
++    });
++
++    await tx.user.update({
++      where: { id: session.userId },
++      data: {
++        xp: totalXp,
++        level,
++        dailyXp: nextDailyXp,
++        streak: newDay ? user.streak + 1 : user.streak,
++        lastStudyAt: today
++      }
++    });
++  });
++
++  return NextResponse.json({ ok: true, xpAwarded, freeCapReached: user.tier === "FREE" && user.dailyXp + xpAwarded >= freeCap });
++}
+diff --git a/app/api/auth/demo/route.ts b/app/api/auth/demo/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0ad778797f9d3c0ccc828bc898b0f496f0f0115
+--- /dev/null
++++ b/app/api/auth/demo/route.ts
+@@ -0,0 +1,29 @@
++import { NextResponse } from "next/server";
++import bcrypt from "bcryptjs";
++import { prisma } from "@/lib/prisma";
++import { createSessionCookie, signSession } from "@/lib/auth";
++
++export async function POST() {
++  if (process.env.NODE_ENV === "production") {
++    return NextResponse.json({ error: "Demo login disabled in production" }, { status: 403 });
++  }
++
++  const email = "demo@fluentforge.dev";
++  let user = await prisma.user.findUnique({ where: { email } });
++
++  if (!user) {
++    user = await prisma.user.create({
++      data: {
++        email,
++        password: await bcrypt.hash("password123", 12),
++        role: "ADMIN",
++        tier: "PRO"
++      }
++    });
++  }
++
++  const token = await signSession({ userId: user.id, email: user.email, role: user.role });
++  await createSessionCookie(token);
++
++  return NextResponse.json({ ok: true });
++}
+diff --git a/app/api/auth/forgot-password/route.ts b/app/api/auth/forgot-password/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..66b4b956a367194f3c853405fa06198308354d4f
+--- /dev/null
++++ b/app/api/auth/forgot-password/route.ts
+@@ -0,0 +1,5 @@
++import { NextResponse } from "next/server";
++
++export async function POST() {
++  return NextResponse.json({ message: "Password reset is not enabled yet." });
++}
+diff --git a/app/api/auth/login/route.ts b/app/api/auth/login/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab6153d59f4abeeb8ec456418132f0c065afdf55
+--- /dev/null
++++ b/app/api/auth/login/route.ts
+@@ -0,0 +1,30 @@
++import { NextRequest, NextResponse } from "next/server";
++import { z } from "zod";
++import { comparePassword, createSessionCookie, signSession } from "@/lib/auth";
++import { prisma } from "@/lib/prisma";
++import { isRateLimited } from "@/lib/rate-limit";
++
++const schema = z.object({
++  email: z.string().email(),
++  password: z.string().min(8)
++});
++
++export async function POST(req: NextRequest) {
++  const ip = req.headers.get("x-forwarded-for") || "login";
++  if (isRateLimited(`login:${ip}`, 12, 60000)) {
++    return NextResponse.json({ error: "Too many login attempts." }, { status: 429 });
++  }
++
++  const parsed = schema.safeParse(await req.json());
++  if (!parsed.success) return NextResponse.json({ error: "Invalid credentials" }, { status: 400 });
++
++  const user = await prisma.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
++  if (!user) return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
++
++  const valid = await comparePassword(parsed.data.password, user.password);
++  if (!valid) return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
++
++  const token = await signSession({ userId: user.id, email: user.email, role: user.role });
++  await createSessionCookie(token);
++  return NextResponse.json({ ok: true });
++}
+diff --git a/app/api/auth/logout/route.ts b/app/api/auth/logout/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd37569d728574dd0a87a6c04f316c7609e9dac5
+--- /dev/null
++++ b/app/api/auth/logout/route.ts
+@@ -0,0 +1,8 @@
++import { NextResponse } from "next/server";
++import { clearSessionCookie } from "@/lib/auth";
++
++export async function POST(req: Request) {
++  clearSessionCookie();
++  const url = new URL("/", req.url);
++  return NextResponse.redirect(url);
++}
+diff --git a/app/api/auth/register/route.ts b/app/api/auth/register/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f6c5673408e99036bbf352c441e0f8ce8b40b19
+--- /dev/null
++++ b/app/api/auth/register/route.ts
+@@ -0,0 +1,35 @@
++import { NextRequest, NextResponse } from "next/server";
++import { z } from "zod";
++import { prisma } from "@/lib/prisma";
++import { createSessionCookie, hashPassword, signSession } from "@/lib/auth";
++import { isRateLimited } from "@/lib/rate-limit";
++
++const schema = z.object({
++  email: z.string().email(),
++  password: z.string().min(8)
++});
++
++export async function POST(req: NextRequest) {
++  const ip = req.headers.get("x-forwarded-for") || "register";
++  if (isRateLimited(`register:${ip}`, 8, 60000)) {
++    return NextResponse.json({ error: "Too many attempts. Try again soon." }, { status: 429 });
++  }
++
++  const parsed = schema.safeParse(await req.json());
++  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
++
++  const existing = await prisma.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
++  if (existing) return NextResponse.json({ error: "Email already in use" }, { status: 409 });
++
++  const user = await prisma.user.create({
++    data: {
++      email: parsed.data.email.toLowerCase(),
++      password: await hashPassword(parsed.data.password)
++    }
++  });
++
++  const token = await signSession({ userId: user.id, email: user.email, role: user.role });
++  await createSessionCookie(token);
++
++  return NextResponse.json({ ok: true });
++}
+diff --git a/app/api/bookmarks/route.ts b/app/api/bookmarks/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..725e7d21c10c7f28ed6519ccbe16b700ac688895
+--- /dev/null
++++ b/app/api/bookmarks/route.ts
+@@ -0,0 +1,35 @@
++import { NextRequest, NextResponse } from "next/server";
++import { prisma } from "@/lib/prisma";
++import { requireApiSession } from "@/lib/auth";
++
++export async function GET() {
++  let session: { userId: string; email: string; role: string };
++  try {
++    session = await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const items = await prisma.phraseBookmark.findMany({ where: { userId: session.userId }, orderBy: { createdAt: "desc" } });
++  return NextResponse.json({ items });
++}
++
++export async function POST(req: NextRequest) {
++  let session: { userId: string; email: string; role: string };
++  try {
++    session = await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const { phrase, category } = await req.json();
++  if (!phrase) return NextResponse.json({ error: "phrase required" }, { status: 400 });
++
++  await prisma.phraseBookmark.upsert({
++    where: { userId_phrase: { userId: session.userId, phrase } },
++    create: { userId: session.userId, phrase, category: category || "General" },
++    update: { category: category || "General" }
++  });
++
++  return NextResponse.json({ ok: true });
++}
+diff --git a/app/api/content/route.ts b/app/api/content/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d780b03aa643ea65a6586d38f89a3288bf79f58
+--- /dev/null
++++ b/app/api/content/route.ts
+@@ -0,0 +1,38 @@
++import { NextRequest, NextResponse } from "next/server";
++import { prisma } from "@/lib/prisma";
++import { requireApiSession } from "@/lib/auth";
++
++export async function POST(req: NextRequest) {
++  let session: { userId: string; email: string; role: string };
++  try {
++    session = await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const user = await prisma.user.findUnique({ where: { id: session.userId } });
++  if (!user || user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
++
++  const payload = await req.json();
++  if (!payload.id || !payload.type || !payload.prompt || !payload.answer || !payload.explanation) {
++    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
++  }
++
++  await prisma.exercise.upsert({
++    where: { id: payload.id },
++    create: {
++      ...payload,
++      options: payload.options ? JSON.stringify(payload.options) : null,
++      sentenceParts: payload.sentenceParts ? JSON.stringify(payload.sentenceParts) : null,
++      tags: JSON.stringify(payload.tags || [])
++    },
++    update: {
++      ...payload,
++      options: payload.options ? JSON.stringify(payload.options) : null,
++      sentenceParts: payload.sentenceParts ? JSON.stringify(payload.sentenceParts) : null,
++      tags: JSON.stringify(payload.tags || [])
++    }
++  });
++
++  return NextResponse.json({ message: "Exercise saved" });
++}
+diff --git a/app/api/exercises/route.ts b/app/api/exercises/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b64fbf76ab8fc3ac44642496b2122029c428e5ea
+--- /dev/null
++++ b/app/api/exercises/route.ts
+@@ -0,0 +1,31 @@
++import { NextRequest, NextResponse } from "next/server";
++import { prisma } from "@/lib/prisma";
++import { requireApiSession } from "@/lib/auth";
++
++export async function GET(req: NextRequest) {
++  try {
++    await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const level = req.nextUrl.searchParams.get("level");
++  const business = req.nextUrl.searchParams.get("business");
++
++  const rows = await prisma.exercise.findMany({
++    where: {
++      ...(level ? { cefr: level } : {}),
++      ...(business === "1" ? { isBusiness: true } : {})
++    },
++    take: 120
++  });
++
++  const exercises = rows.map((r) => ({
++    ...r,
++    options: r.options ? JSON.parse(r.options) : null,
++    sentenceParts: r.sentenceParts ? JSON.parse(r.sentenceParts) : null,
++    tags: JSON.parse(r.tags)
++  }));
++
++  return NextResponse.json({ exercises });
++}
+diff --git a/app/api/progress/route.ts b/app/api/progress/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c90c5bafeb48b0c580d7d2b27084e70d16c71cf6
+--- /dev/null
++++ b/app/api/progress/route.ts
+@@ -0,0 +1,25 @@
++import { NextResponse } from "next/server";
++import { requireApiSession } from "@/lib/auth";
++import { prisma } from "@/lib/prisma";
++
++export async function GET() {
++  let session: { userId: string; email: string; role: string };
++  try {
++    session = await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const user = await prisma.user.findUnique({
++    where: { id: session.userId },
++    include: {
++      progress: true,
++      attempts: { take: 5, orderBy: { createdAt: "desc" }, include: { exercise: true } },
++      activities: { take: 5, orderBy: { createdAt: "desc" } },
++      bookmarks: { take: 10, orderBy: { createdAt: "desc" } }
++    }
++  });
++
++  if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
++  return NextResponse.json(user);
++}
+diff --git a/app/api/report/route.ts b/app/api/report/route.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7e594f5f1b11cd4b5fabc510e665bd8c2a50ef4
+--- /dev/null
++++ b/app/api/report/route.ts
+@@ -0,0 +1,21 @@
++import { NextRequest, NextResponse } from "next/server";
++import { prisma } from "@/lib/prisma";
++import { requireApiSession } from "@/lib/auth";
++
++export async function POST(req: NextRequest) {
++  let session: { userId: string; email: string; role: string };
++  try {
++    session = await requireApiSession();
++  } catch {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const { exerciseId, reason } = await req.json();
++  if (!exerciseId) return NextResponse.json({ error: "exerciseId required" }, { status: 400 });
++
++  await prisma.reportedItem.create({
++    data: { userId: session.userId, exerciseId, reason: reason || "Needs review" }
++  });
++
++  return NextResponse.json({ ok: true });
++}
+diff --git a/app/app/admin/page.tsx b/app/app/admin/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..aac366b309701bf89877dd59648ca811caedbb68
+--- /dev/null
++++ b/app/app/admin/page.tsx
+@@ -0,0 +1,41 @@
++"use client";
++
++import { useState } from "react";
++
++const sample = {
++  id: "custom-1",
++  type: "GAP_FILL",
++  prompt: "Complete: The team ___ a decision by noon.",
++  answer: "made",
++  explanation: "Past simple is needed for a completed action in the past.",
++  cefr: "B1",
++  skill: "Grammar",
++  grammarPoint: "Past Simple",
++  topic: "Meetings",
++  tags: ["business", "meetings"],
++  isBusiness: true,
++  scenarioPack: "Meetings",
++  difficulty: 3,
++  xp: 12
++};
++
++export default function AdminPage() {
++  const [json, setJson] = useState(JSON.stringify(sample, null, 2));
++  const [message, setMessage] = useState("");
++
++  const save = async () => {
++    const res = await fetch("/api/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: json });
++    const data = await res.json();
++    setMessage(data.message || data.error);
++  };
++
++  return (
++    <section className="section py-6">
++      <h1 className="text-3xl font-black">Internal Content Editor</h1>
++      <p className="mt-2 text-sm text-slate-600">Admin-only utility for adding or updating an exercise entry in the database.</p>
++      <textarea className="mt-4 min-h-72 w-full rounded-xl border border-slate-200 p-3 font-mono text-sm" value={json} onChange={(e) => setJson(e.target.value)} />
++      <button onClick={save} className="btn-primary mt-3">Save exercise</button>
++      {message && <p className="mt-3 rounded-lg bg-slate-100 p-2 text-sm">{message}</p>}
++    </section>
++  );
++}
+diff --git a/app/app/business/page.tsx b/app/app/business/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..bcb3b2978c9af03018dc290e691982ff54d51980
+--- /dev/null
++++ b/app/app/business/page.tsx
+@@ -0,0 +1,50 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { PracticeRunner } from "@/components/practice-runner";
++import packs from "@/data/business-packs.json";
++
++export default function BusinessHubPage() {
++  const [saved, setSaved] = useState<string[]>([]);
++
++  useEffect(() => {
++    fetch("/api/bookmarks").then((r) => r.json()).then((d) => setSaved((d.items || []).map((x: { phrase: string }) => x.phrase)));
++  }, []);
++
++  const savePhrase = async (phrase: string, category: string) => {
++    await fetch("/api/bookmarks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phrase, category }) });
++    setSaved((s) => Array.from(new Set([...s, phrase])));
++  };
++
++  return (
++    <section className="section space-y-6 py-6">
++      <div className="flex items-center justify-between">
++        <h1 className="text-3xl font-black">Business English</h1>
++        <a href="/pricing" className="btn-secondary">Upgrade for all packs</a>
++      </div>
++
++      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
++        {packs.map((pack, i) => (
++          <article key={pack.name} className="card">
++            <div className="flex items-start justify-between gap-2">
++              <h2 className="font-bold">{pack.name}</h2>
++              {i > 1 && <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-700">Pro</span>}
++            </div>
++            <p className="mt-2 text-sm text-slate-600">{pack.description}</p>
++            <p className="mt-3 text-xs font-semibold uppercase text-slate-500">Useful phrases</p>
++            <ul className="mt-2 space-y-2 text-sm">
++              {pack.keyPhrases.map((phrase) => (
++                <li key={phrase} className="flex items-center justify-between rounded-lg bg-slate-50 p-2">
++                  <span>{phrase}</span>
++                  <button onClick={() => savePhrase(phrase, pack.name)} className="text-xs text-brand-700">{saved.includes(phrase) ? "Saved" : "Save"}</button>
++                </li>
++              ))}
++            </ul>
++          </article>
++        ))}
++      </div>
++
++      <PracticeRunner businessOnly />
++    </section>
++  );
++}
+diff --git a/app/app/layout.tsx b/app/app/layout.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5a1079c88ab6759587516dd82036fd916147073
+--- /dev/null
++++ b/app/app/layout.tsx
+@@ -0,0 +1,26 @@
++import Link from "next/link";
++import { requireSession } from "@/lib/auth";
++
++export default async function AppLayout({ children }: { children: React.ReactNode }) {
++  const session = await requireSession();
++
++  return (
++    <main>
++      <header className="section py-4">
++        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card">
++          <Link href="/app" className="text-xl font-black text-brand-700">🦊 FluentForge</Link>
++          <nav className="flex flex-wrap items-center gap-2">
++            <Link href="/app" className="btn-secondary">Dashboard</Link>
++            <Link href="/app/practice" className="btn-secondary">Practice</Link>
++            <Link href="/app/business" className="btn-secondary">Business</Link>
++            <Link href="/pricing" className="btn-secondary">Upgrade</Link>
++            <Link href="/app/admin" className="btn-secondary">Admin</Link>
++            <span className="px-2 text-xs text-slate-500">{session.email}</span>
++            <form action="/api/auth/logout" method="post"><button className="btn-secondary">Logout</button></form>
++          </nav>
++        </div>
++      </header>
++      {children}
++    </main>
++  );
++}
+diff --git a/app/app/page.tsx b/app/app/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6229a3eed1fac72077547bfb421275fd2e1f590
+--- /dev/null
++++ b/app/app/page.tsx
+@@ -0,0 +1,87 @@
++import Link from "next/link";
++import { BookOpenCheck, BriefcaseBusiness, Headphones, Sparkles, WandSparkles } from "lucide-react";
++import { requireSession } from "@/lib/auth";
++import { prisma } from "@/lib/prisma";
++
++const modes = [
++  { href: "/app/practice", label: "Gap-fill", icon: BookOpenCheck },
++  { href: "/app/practice", label: "Correct form", icon: Sparkles },
++  { href: "/app/practice", label: "Sentence ordering", icon: WandSparkles },
++  { href: "/app/practice", label: "Dictation", icon: Headphones },
++  { href: "/app/business", label: "Business mode", icon: BriefcaseBusiness }
++];
++
++export default async function DashboardPage() {
++  const session = await requireSession();
++  const user = await prisma.user.findUnique({
++    where: { id: session.userId },
++    include: {
++      progress: true,
++      attempts: { take: 5, orderBy: { createdAt: "desc" }, include: { exercise: true } },
++      activities: { take: 5, orderBy: { createdAt: "desc" } }
++    }
++  });
++
++  if (!user) return null;
++
++  const accuracy = user.progress.length
++    ? Math.round((user.progress.reduce((sum, s) => sum + s.accuracy, 0) / user.progress.length) * 100)
++    : 0;
++
++  const recommended = await prisma.exercise.findFirst({ where: { cefr: user.level < 4 ? "A2" : user.level < 7 ? "B1" : "B2" } });
++
++  return (
++    <section className="section space-y-6 py-6">
++      <div className="grid gap-4 lg:grid-cols-4">
++        <article className="card lg:col-span-3">
++          <h1 className="text-3xl font-black">Welcome back, let’s keep momentum 🚀</h1>
++          <div className="mt-5 grid gap-3 sm:grid-cols-4">
++            <div className="rounded-xl bg-brand-50 p-4"><p className="text-xs">Level</p><p className="text-2xl font-black text-brand-700">{user.level}</p></div>
++            <div className="rounded-xl bg-amber-50 p-4"><p className="text-xs">XP</p><p className="text-2xl font-black text-amber-600">{user.xp}</p></div>
++            <div className="rounded-xl bg-emerald-50 p-4"><p className="text-xs">Streak</p><p className="text-2xl font-black text-emerald-600">{user.streak}</p></div>
++            <div className="rounded-xl bg-slate-100 p-4"><p className="text-xs">Accuracy</p><p className="text-2xl font-black">{accuracy}%</p></div>
++          </div>
++          <div className="mt-4 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.min((user.xp % 120) / 1.2, 100)}%` }} /></div>
++        </article>
++        <aside className="card">
++          <p className="text-sm text-slate-500">Continue</p>
++          <p className="mt-2 font-semibold">{recommended?.topic ?? "Daily practice"}</p>
++          <Link href="/app/practice" className="btn-primary mt-4 w-full">Start next exercise</Link>
++        </aside>
++      </div>
++
++      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
++        {modes.map((m) => (
++          <Link key={m.label} href={m.href} className="card transition hover:-translate-y-0.5 hover:shadow-xl">
++            <m.icon size={18} className="text-brand-600" />
++            <p className="mt-3 font-semibold">{m.label}</p>
++          </Link>
++        ))}
++      </div>
++
++      <div className="grid gap-4 lg:grid-cols-3">
++        <article className="card lg:col-span-2">
++          <h2 className="text-xl font-bold">Skill map</h2>
++          <div className="mt-4 space-y-3">
++            {['Grammar','Vocabulary','Listening','Writing','Business Communication'].map((skill) => {
++              const s = user.progress.find((x) => x.skill === skill);
++              const pct = s ? Math.round(s.accuracy * 100) : 0;
++              return (
++                <div key={skill}>
++                  <div className="flex justify-between text-sm"><span>{skill}</span><span>{pct}%</span></div>
++                  <div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div>
++                </div>
++              );
++            })}
++          </div>
++        </article>
++        <article className="card">
++          <h2 className="text-xl font-bold">Recent activity</h2>
++          <ul className="mt-3 space-y-2 text-sm text-slate-600">
++            {user.activities.length === 0 ? <li>No activity yet.</li> : user.activities.map((a) => <li key={a.id} className="rounded-lg bg-slate-50 p-2">{a.label} · {a.metadata}</li>)}
++          </ul>
++        </article>
++      </div>
++    </section>
++  );
++}
+diff --git a/app/app/practice/page.tsx b/app/app/practice/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..d97a07dbe6763b099477348ce87c277d407e1941
+--- /dev/null
++++ b/app/app/practice/page.tsx
+@@ -0,0 +1,13 @@
++import { PracticeRunner } from "@/components/practice-runner";
++
++export default function PracticeHubPage() {
++  return (
++    <section className="section py-6">
++      <h1 className="text-3xl font-black">Practice Hub</h1>
++      <p className="mt-2 text-slate-600">Cloze, correct-form, sentence ordering, dictation, and dialogue mode in one engine.</p>
++      <div className="mt-5">
++        <PracticeRunner />
++      </div>
++    </section>
++  );
++}
+diff --git a/app/forgot-password/page.tsx b/app/forgot-password/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f97a4015d675db411d6197dbc829cea5ee86190
+--- /dev/null
++++ b/app/forgot-password/page.tsx
+@@ -0,0 +1,10 @@
++export default function ForgotPasswordPage() {
++  return (
++    <main className="section py-16">
++      <div className="card mx-auto max-w-lg">
++        <h1 className="text-2xl font-black">Forgot password</h1>
++        <p className="mt-2 text-slate-600">Password reset emails are coming soon. Please contact support@fluentforge.local for manual assistance.</p>
++      </div>
++    </main>
++  );
++}
+diff --git a/app/globals.css b/app/globals.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6f764708f13e5044929a153254af7dce2ed1102
+--- /dev/null
++++ b/app/globals.css
+@@ -0,0 +1,31 @@
++@tailwind base;
++@tailwind components;
++@tailwind utilities;
++
++:root {
++  color-scheme: light;
++}
++
++body {
++  @apply bg-slate-50 text-slate-900 antialiased;
++}
++
++.section {
++  @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
++}
++
++.card {
++  @apply rounded-2xl bg-white p-6 shadow-card;
++}
++
++.btn {
++  @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500;
++}
++
++.btn-primary {
++  @apply btn bg-brand-600 text-white hover:bg-brand-700;
++}
++
++.btn-secondary {
++  @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-100;
++}
+diff --git a/app/layout.tsx b/app/layout.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e139a6d1e06bc1a930019c458c59d8f5cc4e8ba
+--- /dev/null
++++ b/app/layout.tsx
+@@ -0,0 +1,15 @@
++import type { Metadata } from "next";
++import "./globals.css";
++
++export const metadata: Metadata = {
++  title: "FluentForge | English Practice",
++  description: "Duolingo-inspired English training with business-ready scenarios"
++};
++
++export default function RootLayout({ children }: { children: React.ReactNode }) {
++  return (
++    <html lang="en">
++      <body>{children}</body>
++    </html>
++  );
++}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..4aee91ce724df47ece30408d076ce5e48e90e0bb
+--- /dev/null
++++ b/app/login/page.tsx
+@@ -0,0 +1,15 @@
++import Link from "next/link";
++import { AuthForm } from "@/components/auth-form";
++import { SiteHeader } from "@/components/public/site-header";
++
++export default function LoginPage() {
++  return (
++    <main>
++      <SiteHeader />
++      <section className="section py-8">
++        <AuthForm mode="login" />
++        <p className="mt-4 text-center text-sm text-slate-600">No account? <Link href="/register" className="text-brand-700 underline">Register</Link></p>
++      </section>
++    </main>
++  );
++}
+diff --git a/app/page.tsx b/app/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a118cb61d9da406830f49c78c9a3318bae62a50
+--- /dev/null
++++ b/app/page.tsx
+@@ -0,0 +1,75 @@
++import Link from "next/link";
++import { Rocket, BriefcaseBusiness, Headphones, PenSquare, MoveRight } from "lucide-react";
++import { SiteHeader } from "@/components/public/site-header";
++import { SiteFooter } from "@/components/public/site-footer";
++import { FaqAccordion } from "@/components/public/faq-accordion";
++import { DemoLoginButton } from "@/components/demo-login-button";
++
++const features = [
++  { title: "Gap-fill & grammar", desc: "Fast cloze drills for core patterns and collocations.", icon: PenSquare },
++  { title: "Correct-form selection", desc: "Multiple-choice practice with plausible distractors.", icon: Rocket },
++  { title: "Sentence ordering", desc: "Build fluency with syntax and word-order training.", icon: MoveRight },
++  { title: "Dictation mode", desc: "Train listening precision with TTS-based prompts.", icon: Headphones },
++  { title: "Business packs", desc: "Meetings, presentations, email, negotiation, small talk.", icon: BriefcaseBusiness }
++];
++
++export default function HomePage() {
++  return (
++    <main>
++      <SiteHeader />
++      <section className="section grid items-center gap-10 py-16 lg:grid-cols-2 lg:py-24">
++        <div>
++          <p className="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-700">Playful + Professional</p>
++          <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">Build confident English for real life and real work.</h1>
++          <p className="mt-4 text-lg text-slate-600">FluentForge blends short, high-impact drills with motivating progression. Learn daily, level up, and sound natural in conversations and business settings.</p>
++          <div className="mt-6 flex gap-3">
++            <Link href="/register" className="btn-primary">Start learning</Link>
++            <DemoLoginButton />
++            <Link href="/pricing" className="btn-secondary">View pricing</Link>
++          </div>
++        </div>
++        <div className="card relative overflow-hidden">
++          <div className="absolute inset-0 bg-gradient-to-br from-brand-50 to-transparent" />
++          <div className="relative grid gap-3 sm:grid-cols-2">
++            <div className="rounded-xl bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">Level</p><p className="text-2xl font-black text-brand-700">7</p></div>
++            <div className="rounded-xl bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">Streak</p><p className="text-2xl font-black text-amber-500">12 days</p></div>
++            <div className="rounded-xl bg-white p-4 shadow-sm sm:col-span-2">
++              <p className="text-sm text-slate-500">Today</p>
++              <div className="mt-2 h-2 rounded-full bg-slate-100"><div className="h-full w-2/3 rounded-full bg-brand-600" /></div>
++              <p className="mt-2 text-sm">67 XP / 100 XP goal</p>
++            </div>
++          </div>
++        </div>
++      </section>
++
++      <section id="features" className="section py-10">
++        <h2 className="text-3xl font-black">Practice modes that actually move the needle</h2>
++        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
++          {features.map((f) => (
++            <article key={f.title} className="card transition hover:-translate-y-0.5 hover:shadow-xl">
++              <f.icon className="text-brand-600" size={20} />
++              <h3 className="mt-3 text-lg font-bold">{f.title}</h3>
++              <p className="mt-2 text-sm text-slate-600">{f.desc}</p>
++            </article>
++          ))}
++        </div>
++      </section>
++
++      <section className="section py-12">
++        <h2 className="text-3xl font-black">Loved by ambitious learners</h2>
++        <div className="mt-5 grid gap-4 md:grid-cols-3">
++          {["I finally sound natural in meetings.", "The daily streak keeps me consistent.", "Best mix of fun and practical English."].map((quote) => (
++            <blockquote key={quote} className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">“{quote}”</blockquote>
++          ))}
++        </div>
++      </section>
++
++      <section id="faq" className="section py-10">
++        <h2 className="mb-5 text-3xl font-black">Frequently asked questions</h2>
++        <FaqAccordion />
++      </section>
++
++      <SiteFooter />
++    </main>
++  );
++}
+diff --git a/app/pricing/page.tsx b/app/pricing/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..522553c86390175f04d1f8b73853f8d6470a1f82
+--- /dev/null
++++ b/app/pricing/page.tsx
+@@ -0,0 +1,30 @@
++import Link from "next/link";
++import { SiteHeader } from "@/components/public/site-header";
++import { SiteFooter } from "@/components/public/site-footer";
++
++export default function PricingPage() {
++  return (
++    <main>
++      <SiteHeader />
++      <section className="section py-16">
++        <h1 className="text-4xl font-black">Simple pricing</h1>
++        <p className="mt-3 text-slate-600">Start free, then upgrade when you need full Business English and advanced analytics.</p>
++        <div className="mt-8 grid gap-4 md:grid-cols-2">
++          <article className="card border-2 border-slate-200">
++            <p className="text-sm font-semibold text-slate-500">FREE</p>
++            <p className="mt-2 text-3xl font-black">$0</p>
++            <ul className="mt-4 space-y-2 text-sm text-slate-600"><li>Daily XP cap</li><li>Core practice modes</li><li>Limited Business packs</li></ul>
++            <Link href="/register" className="btn-secondary mt-5">Get started</Link>
++          </article>
++          <article className="card border-2 border-brand-200">
++            <p className="text-sm font-semibold text-brand-700">PRO</p>
++            <p className="mt-2 text-3xl font-black">$12/mo</p>
++            <ul className="mt-4 space-y-2 text-sm text-slate-600"><li>Unlimited XP</li><li>All Business packs</li><li>Advanced stats + insights</li></ul>
++            <button className="btn-primary mt-5">Upgrade (coming soon)</button>
++          </article>
++        </div>
++      </section>
++      <SiteFooter />
++    </main>
++  );
++}
+diff --git a/app/register/page.tsx b/app/register/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..74420f04ab78b7f5c585f92ca9daae1a5f8fd395
+--- /dev/null
++++ b/app/register/page.tsx
+@@ -0,0 +1,15 @@
++import Link from "next/link";
++import { AuthForm } from "@/components/auth-form";
++import { SiteHeader } from "@/components/public/site-header";
++
++export default function RegisterPage() {
++  return (
++    <main>
++      <SiteHeader />
++      <section className="section py-8">
++        <AuthForm mode="register" />
++        <p className="mt-4 text-center text-sm text-slate-600">Already registered? <Link href="/login" className="text-brand-700 underline">Login</Link></p>
++      </section>
++    </main>
++  );
++}
+diff --git a/components/auth-form.tsx b/components/auth-form.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..027156c400bffc953c5ed9de92b134c36f15ca8d
+--- /dev/null
++++ b/components/auth-form.tsx
+@@ -0,0 +1,51 @@
++"use client";
++
++import Link from "next/link";
++import { useState } from "react";
++import { useRouter } from "next/navigation";
++
++export function AuthForm({ mode }: { mode: "login" | "register" }) {
++  const [email, setEmail] = useState("");
++  const [password, setPassword] = useState("");
++  const [error, setError] = useState("");
++  const [loading, setLoading] = useState(false);
++  const router = useRouter();
++
++  const onSubmit = async (e: React.FormEvent) => {
++    e.preventDefault();
++    setError("");
++    setLoading(true);
++
++    const res = await fetch(`/api/auth/${mode}`, {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({ email, password })
++    });
++
++    const data = await res.json();
++    if (!res.ok) {
++      setError(data.error || "Something went wrong.");
++      setLoading(false);
++      return;
++    }
++
++    router.push("/app");
++    router.refresh();
++  };
++
++  return (
++    <form onSubmit={onSubmit} className="card mx-auto mt-10 w-full max-w-md space-y-4">
++      <h1 className="text-2xl font-black">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
++      <p className="text-sm text-slate-600">{mode === "login" ? "Log in to continue your streak." : "Create an account to start learning."}</p>
++      <label className="block text-sm font-medium">Email
++        <input aria-label="Email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-brand-500 focus:outline-none" />
++      </label>
++      <label className="block text-sm font-medium">Password
++        <input aria-label="Password" required minLength={8} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-brand-500 focus:outline-none" />
++      </label>
++      {mode === "login" && <Link href="/forgot-password" className="text-sm text-brand-700 underline">Forgot password?</Link>}
++      {error && <p className="rounded-lg bg-rose-50 p-2 text-sm text-rose-600">{error}</p>}
++      <button className="btn-primary w-full" disabled={loading}>{loading ? "Please wait..." : mode === "login" ? "Login" : "Register"}</button>
++    </form>
++  );
++}
+diff --git a/components/demo-login-button.tsx b/components/demo-login-button.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c960692bfd9e7e6dc8aac1d78fb2cd2470f6c32
+--- /dev/null
++++ b/components/demo-login-button.tsx
+@@ -0,0 +1,25 @@
++"use client";
++
++import { useRouter } from "next/navigation";
++import { useState } from "react";
++
++export function DemoLoginButton({ className = "btn-secondary" }: { className?: string }) {
++  const router = useRouter();
++  const [loading, setLoading] = useState(false);
++
++  const handleDemo = async () => {
++    setLoading(true);
++    const res = await fetch("/api/auth/demo", { method: "POST" });
++    if (res.ok) {
++      router.push("/app");
++      router.refresh();
++    }
++    setLoading(false);
++  };
++
++  return (
++    <button onClick={handleDemo} className={className} disabled={loading}>
++      {loading ? "Opening demo..." : "Try demo"}
++    </button>
++  );
++}
+diff --git a/components/navbar.tsx b/components/navbar.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d8e43ff1621e0b199bb6bf33fb8729fb7bfc14b
+--- /dev/null
++++ b/components/navbar.tsx
+@@ -0,0 +1,15 @@
++import Link from "next/link";
++
++export function Navbar() {
++  return (
++    <header className="section py-6">
++      <nav className="flex items-center justify-between">
++        <Link href="/" className="text-xl font-black text-brand-700">FluentForge</Link>
++        <div className="flex gap-3">
++          <Link href="/login" className="btn-secondary">Login</Link>
++          <Link href="/register" className="btn-primary">Get Started</Link>
++        </div>
++      </nav>
++    </header>
++  );
++}
+diff --git a/components/practice-runner.tsx b/components/practice-runner.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..3113273e0a00c7ba48d2c8c3053b8f88eb95917c
+--- /dev/null
++++ b/components/practice-runner.tsx
+@@ -0,0 +1,140 @@
++"use client";
++
++import { useEffect, useMemo, useState } from "react";
++
++type Exercise = {
++  id: string;
++  type: "GAP_FILL" | "MULTIPLE_CHOICE" | "SENTENCE_ORDER" | "DICTATION" | "DIALOGUE";
++  prompt: string;
++  answer: string;
++  explanation: string;
++  options?: string[] | null;
++  sentenceParts?: string[] | null;
++  cefr: string;
++  skill: string;
++  grammarPoint: string;
++  topic: string;
++  isBusiness: boolean;
++  difficulty: number;
++  xp: number;
++};
++
++export function PracticeRunner({ businessOnly = false }: { businessOnly?: boolean }) {
++  const [items, setItems] = useState<Exercise[]>([]);
++  const [level, setLevel] = useState("ALL");
++  const [idx, setIdx] = useState(0);
++  const [input, setInput] = useState("");
++  const [ordered, setOrdered] = useState<string[]>([]);
++  const [feedback, setFeedback] = useState("");
++  const [explanation, setExplanation] = useState("");
++  const [startTs, setStartTs] = useState<number>(Date.now());
++
++  useEffect(() => {
++    const q = new URLSearchParams();
++    if (businessOnly) q.set("business", "1");
++    if (level !== "ALL") q.set("level", level);
++    fetch(`/api/exercises?${q.toString()}`)
++      .then((r) => r.json())
++      .then((d) => setItems(d.exercises || []));
++  }, [businessOnly, level]);
++
++  const ex = items[idx];
++  const currentAnswer = useMemo(() => (ex?.type === "SENTENCE_ORDER" ? ordered.join(" ") : input).trim(), [ex?.type, ordered, input]);
++
++  if (!ex) return <div className="card">Loading exercises...</div>;
++
++  const check = async () => {
++    const correct = currentAnswer.toLowerCase() === ex.answer.toLowerCase();
++    const timeSpentSec = Math.round((Date.now() - startTs) / 1000);
++    setFeedback(correct ? "Correct!" : `Not quite. Correct answer: ${ex.answer}`);
++    setExplanation(ex.explanation);
++    await fetch("/api/attempt", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({ exerciseId: ex.id, response: currentAnswer, correct, timeSpentSec })
++    });
++  };
++
++  const next = () => {
++    setInput("");
++    setOrdered([]);
++    setFeedback("");
++    setExplanation("");
++    setStartTs(Date.now());
++    setIdx((n) => (n + 1) % items.length);
++  };
++
++  const report = async () => {
++    await fetch("/api/report", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({ exerciseId: ex.id, reason: "User flagged" })
++    });
++    setFeedback("Thanks, this item was reported for review.");
++  };
++
++  const playDictation = () => {
++    if (!("speechSynthesis" in window)) {
++      setFeedback("TTS not available; read and type manually.");
++      return;
++    }
++    const u = new SpeechSynthesisUtterance(ex.answer);
++    u.lang = "en-US";
++    window.speechSynthesis.speak(u);
++  };
++
++  return (
++    <div className="card space-y-4">
++      <div className="flex flex-wrap items-center gap-2">
++        <select aria-label="Level filter" value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-lg border border-slate-200 p-2 text-sm">
++          <option value="ALL">All levels</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2</option><option value="C1">C1</option>
++        </select>
++        <span className="rounded bg-brand-100 px-2 py-1 text-xs text-brand-700">{ex.cefr}</span>
++        <span className="rounded bg-slate-100 px-2 py-1 text-xs">{ex.skill}</span>
++        <span className="rounded bg-slate-100 px-2 py-1 text-xs">Difficulty {ex.difficulty}/5</span>
++      </div>
++      <h2 className="text-2xl font-bold">{ex.prompt}</h2>
++
++      <p className="text-xs text-slate-500">Time on item: {Math.max(0, Math.round((Date.now() - startTs) / 1000))}s</p>
++
++      {ex.type === "MULTIPLE_CHOICE" && ex.options && (
++        <div className="grid gap-2">
++          {ex.options.map((o) => <button key={o} onClick={() => setInput(o)} className={`rounded-xl border p-3 text-left ${input===o ? 'border-brand-500 bg-brand-50':'border-slate-200'}`}>{o}</button>)}
++        </div>
++      )}
++
++      {ex.type === "DIALOGUE" && ex.options && (
++        <div className="grid gap-2">
++          {ex.options.map((o) => <button key={o} onClick={() => setInput(o)} className={`rounded-xl border p-3 text-left ${input===o ? 'border-brand-500 bg-brand-50':'border-slate-200'}`}>{o}</button>)}
++        </div>
++      )}
++
++      {ex.type === "SENTENCE_ORDER" && ex.sentenceParts && (
++        <>
++          <div className="flex flex-wrap gap-2">{ex.sentenceParts.map((p) => <button key={p} onClick={() => setOrdered((x) => [...x, p])} className="rounded-lg border border-slate-200 px-2 py-1">{p}</button>)}</div>
++          <div className="rounded-xl bg-slate-50 p-3">{ordered.join(" ") || "Build your sentence here"}</div>
++          <button className="btn-secondary" onClick={() => setOrdered([])}>Reset</button>
++        </>
++      )}
++
++      {(ex.type === "GAP_FILL" || ex.type === "DICTATION") && (
++        <textarea value={input} onChange={(e) => setInput(e.target.value)} className="min-h-24 w-full rounded-xl border border-slate-200 p-3" placeholder="Type your answer" />
++      )}
++
++      {ex.type === "DICTATION" && <button className="btn-secondary" onClick={playDictation}>🔊 Play audio</button>}
++
++      {ex.type === "DIALOGUE" && !ex.options && (
++        <textarea value={input} onChange={(e) => setInput(e.target.value)} className="min-h-24 w-full rounded-xl border border-slate-200 p-3" placeholder="Type your answer" />
++      )}
++
++      <div className="flex flex-wrap gap-2">
++        <button className="btn-primary" onClick={check}>Check</button>
++        <button className="btn-secondary" onClick={next}>Next</button>
++        <button className="btn-secondary" onClick={report}>Report item</button>
++      </div>
++
++      {feedback && <p className="rounded-lg bg-slate-100 p-3 text-sm">{feedback}</p>}
++      {explanation && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Why: {explanation}</p>}
++    </div>
++  );
++}
+diff --git a/components/public/faq-accordion.tsx b/components/public/faq-accordion.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..765bbe009a482baeffae1dbc41149f6c8c0ccd04
+--- /dev/null
++++ b/components/public/faq-accordion.tsx
+@@ -0,0 +1,27 @@
++"use client";
++
++import { useState } from "react";
++
++const items = [
++  { q: "Is FluentForge for beginners?", a: "Yes. We start from A2 and gradually increase complexity up to C1." },
++  { q: "Do you include Business English?", a: "Yes, with scenario packs for meetings, presentations, negotiation, emails, and small talk." },
++  { q: "Do I need audio tools for dictation?", a: "No. We use browser speech synthesis when available and always provide text fallback." },
++  { q: "Can I use it on mobile?", a: "Yes. The interface is mobile-first and keyboard accessible." }
++];
++
++export function FaqAccordion() {
++  const [open, setOpen] = useState<number | null>(0);
++  return (
++    <div className="space-y-3">
++      {items.map((item, i) => (
++        <div key={item.q} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
++          <button aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold">
++            {item.q}
++            <span>{open === i ? "−" : "+"}</span>
++          </button>
++          {open === i && <p className="px-5 pb-4 text-sm text-slate-600">{item.a}</p>}
++        </div>
++      ))}
++    </div>
++  );
++}
+diff --git a/components/public/site-footer.tsx b/components/public/site-footer.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..921b523f525b2a738beee474c3597a73aa0d7df8
+--- /dev/null
++++ b/components/public/site-footer.tsx
+@@ -0,0 +1,28 @@
++import Link from "next/link";
++
++export function SiteFooter() {
++  return (
++    <footer className="mt-16 border-t border-slate-200 bg-white">
++      <div className="section grid gap-8 py-10 md:grid-cols-3">
++        <div>
++          <p className="text-lg font-black text-brand-700">FluentForge</p>
++          <p className="mt-2 text-sm text-slate-600">Playful, professional English practice for modern learners.</p>
++        </div>
++        <div>
++          <p className="font-semibold">Product</p>
++          <ul className="mt-2 space-y-2 text-sm text-slate-600">
++            <li><Link href="/pricing">Pricing</Link></li>
++            <li><Link href="/register">Start free</Link></li>
++          </ul>
++        </div>
++        <div>
++          <p className="font-semibold">Support</p>
++          <ul className="mt-2 space-y-2 text-sm text-slate-600">
++            <li>help@fluentforge.local</li>
++            <li>© {new Date().getFullYear()} FluentForge</li>
++          </ul>
++        </div>
++      </div>
++    </footer>
++  );
++}
+diff --git a/components/public/site-header.tsx b/components/public/site-header.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..a022521f324aa8c27c6e476c1e319070a62ff2c6
+--- /dev/null
++++ b/components/public/site-header.tsx
+@@ -0,0 +1,30 @@
++import Link from "next/link";
++import { DemoLoginButton } from "@/components/demo-login-button";
++
++const links = [
++  { href: "/#features", label: "Features" },
++  { href: "/#faq", label: "FAQ" },
++  { href: "/pricing", label: "Pricing" }
++];
++
++export function SiteHeader() {
++  return (
++    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
++      <div className="section flex h-16 items-center justify-between">
++        <Link href="/" className="text-xl font-black text-brand-700">🦊 FluentForge</Link>
++        <nav className="hidden items-center gap-5 md:flex">
++          {links.map((item) => (
++            <Link key={item.href} href={item.href} className="text-sm font-medium text-slate-600 transition hover:text-brand-700">
++              {item.label}
++            </Link>
++          ))}
++        </nav>
++        <div className="flex gap-2">
++          <DemoLoginButton className="btn-secondary" />
++          <Link href="/login" className="btn-secondary">Login</Link>
++          <Link href="/register" className="btn-primary">Start learning</Link>
++        </div>
++      </div>
++    </header>
++  );
++}
+diff --git a/data/business-packs.json b/data/business-packs.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b2730c998b46efbd0e54b4f771642ce403f310a
+--- /dev/null
++++ b/data/business-packs.json
+@@ -0,0 +1,72 @@
++[
++  {
++    "name": "Meetings",
++    "description": "Lead meetings clearly and diplomatically.",
++    "keyPhrases": [
++      "Could we circle back to...",
++      "Let's align on priorities",
++      "Can we clarify ownership?"
++    ],
++    "vocab": [
++      "agenda",
++      "action item",
++      "stakeholder"
++    ]
++  },
++  {
++    "name": "Presentations",
++    "description": "Present with confidence and structure.",
++    "keyPhrases": [
++      "I'd like to highlight...",
++      "To summarize...",
++      "Any questions so far?"
++    ],
++    "vocab": [
++      "insight",
++      "takeaway",
++      "visual aid"
++    ]
++  },
++  {
++    "name": "Email Writing",
++    "description": "Write concise and professional emails.",
++    "keyPhrases": [
++      "I hope you're well",
++      "Please find attached",
++      "I'd appreciate your feedback"
++    ],
++    "vocab": [
++      "follow-up",
++      "deadline",
++      "attachment"
++    ]
++  },
++  {
++    "name": "Negotiation",
++    "description": "Negotiate with tact and clarity.",
++    "keyPhrases": [
++      "We're open to discussing",
++      "Would you consider...",
++      "Let's find middle ground"
++    ],
++    "vocab": [
++      "concession",
++      "terms",
++      "counteroffer"
++    ]
++  },
++  {
++    "name": "Small Talk",
++    "description": "Build rapport before business discussions.",
++    "keyPhrases": [
++      "How has your week been?",
++      "Did you travel far?",
++      "Great weather today"
++    ],
++    "vocab": [
++      "rapport",
++      "icebreaker",
++      "casual"
++    ]
++  }
++]
+\ No newline at end of file
+diff --git a/data/exercises.json b/data/exercises.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..2efdc5f1c0eebc3c1aa77bc50aebb4b1596763e1
+--- /dev/null
++++ b/data/exercises.json
+@@ -0,0 +1,2330 @@
++[
++  {
++    "id": "gen-1",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Present Simple",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 10,
++    "type": "GAP_FILL",
++    "prompt": "Complete: She ___ to the office by train every day.",
++    "answer": "goes",
++    "explanation": "Use present simple for a regular routine.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-2",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Past Simple",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 12,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: Please ___ me know if anything changes.",
++    "answer": "let",
++    "explanation": "The fixed phrase is 'please let me know'.",
++    "options": [
++      "let",
++      "to let",
++      "letting",
++      "lets"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-3",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Perfect",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 14,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "She has already sent the invoice",
++    "explanation": "In present perfect, the adverb often appears between auxiliary and participle.",
++    "options": null,
++    "sentenceParts": [
++      "She",
++      "has already",
++      "sent",
++      "the invoice"
++    ]
++  },
++  {
++    "id": "gen-4",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Perfect",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "The presentation was short but very persuasive.",
++    "explanation": "Conjunction 'but' contrasts two ideas.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-5",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Articles",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 10,
++    "type": "DIALOGUE",
++    "prompt": "Friend: Are you free this weekend?\nYou:",
++    "answer": "Yes, let's meet on Saturday.",
++    "explanation": "Choose a natural and grammatically complete reply.",
++    "options": [
++      "Yes, let's meet on Saturday.",
++      "I free weekend maybe.",
++      "No meeting yes."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-6",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Prepositions",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 12,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We have ___ this client before.",
++    "answer": "met",
++    "explanation": "Present perfect links past experience to now.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-7",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 14,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: I am interested ___ working abroad.",
++    "answer": "in",
++    "explanation": "The adjective 'interested' takes the preposition 'in'.",
++    "options": [
++      "on",
++      "at",
++      "in",
++      "for"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-8",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Conditionals",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 16,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "They were not ready for the demo",
++    "explanation": "Negative past forms use 'were not' before the adjective.",
++    "options": null,
++    "sentenceParts": [
++      "They",
++      "were not",
++      "ready",
++      "for the demo"
++    ]
++  },
++  {
++    "id": "gen-9",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Collocations",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 10,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I missed the bus, so I walked to class.",
++    "explanation": "Notice the comma joining two related clauses.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-10",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Professional Tone",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 12,
++    "type": "DIALOGUE",
++    "prompt": "Manager: This timeline feels too tight.\nYou:",
++    "answer": "I understand. We can prioritize key tasks first.",
++    "explanation": "Professional replies acknowledge concern and offer a practical solution.",
++    "options": [
++      "I understand. We can prioritize key tasks first.",
++      "Timeline tight okay ignore.",
++      "You are wrong."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-11",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Simple",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 14,
++    "type": "GAP_FILL",
++    "prompt": "Complete: If I had more time, I ___ a short course.",
++    "answer": "would take",
++    "explanation": "Second conditional uses would + base verb.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-12",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Simple",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 16,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: By 2028, they ___ in three countries.",
++    "answer": "will have operated",
++    "explanation": "Future perfect fits an action completed before a future point.",
++    "options": [
++      "operate",
++      "operated",
++      "will have operated",
++      "have operating"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-13",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Present Perfect",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 10,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "I usually review vocabulary before breakfast",
++    "explanation": "Adverbs of frequency usually come before the main verb.",
++    "options": null,
++    "sentenceParts": [
++      "I",
++      "usually",
++      "review vocabulary",
++      "before breakfast"
++    ]
++  },
++  {
++    "id": "gen-14",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Past Perfect",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 12,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "Could you send the updated file by noon?",
++    "explanation": "A polite request often starts with 'Could you'.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-15",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Articles",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 14,
++    "type": "DIALOGUE",
++    "prompt": "Colleague: Can you review my draft today?\nYou:",
++    "answer": "Sure, I can review it after lunch.",
++    "explanation": "A concise helpful response sounds collaborative.",
++    "options": [
++      "Sure, I can review it after lunch.",
++      "Review lunch after can I.",
++      "No because yes."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-16",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Prepositions",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 16,
++    "type": "GAP_FILL",
++    "prompt": "Complete: He apologized because he had ___ the deadline.",
++    "answer": "missed",
++    "explanation": "Past perfect describes an earlier past event.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-17",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 10,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: This report is ___ than the previous version.",
++    "answer": "clearer",
++    "explanation": "Use the comparative adjective form here.",
++    "options": [
++      "clear",
++      "clearer",
++      "clearest",
++      "more clear"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-18",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Conditionals",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 12,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we revisit that point after lunch",
++    "explanation": "This is a polite question pattern used in discussion.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "revisit",
++      "that point",
++      "after lunch"
++    ]
++  },
++  {
++    "id": "gen-19",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Collocations",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 14,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "We need a clearer timeline for this project.",
++    "explanation": "Comparative adjective 'clearer' is natural in planning discussions.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-20",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Professional Tone",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 16,
++    "type": "DIALOGUE",
++    "prompt": "Client: Could we discuss pricing options?\nYou:",
++    "answer": "Absolutely, I can walk you through two options.",
++    "explanation": "This response is polite and action-oriented.",
++    "options": [
++      "Absolutely, I can walk you through two options.",
++      "Pricing no now.",
++      "I don't know maybe later maybe."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-21",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Present Simple",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 10,
++    "type": "GAP_FILL",
++    "prompt": "Complete: She ___ to the office by train every day.",
++    "answer": "goes",
++    "explanation": "Use present simple for a regular routine.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-22",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Past Simple",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 12,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: Please ___ me know if anything changes.",
++    "answer": "let",
++    "explanation": "The fixed phrase is 'please let me know'.",
++    "options": [
++      "let",
++      "to let",
++      "letting",
++      "lets"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-23",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Perfect",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 14,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "She has already sent the invoice",
++    "explanation": "In present perfect, the adverb often appears between auxiliary and participle.",
++    "options": null,
++    "sentenceParts": [
++      "She",
++      "has already",
++      "sent",
++      "the invoice"
++    ]
++  },
++  {
++    "id": "gen-24",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Perfect",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "The presentation was short but very persuasive.",
++    "explanation": "Conjunction 'but' contrasts two ideas.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-25",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Articles",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 10,
++    "type": "DIALOGUE",
++    "prompt": "Friend: Are you free this weekend?\nYou:",
++    "answer": "Yes, let's meet on Saturday.",
++    "explanation": "Choose a natural and grammatically complete reply.",
++    "options": [
++      "Yes, let's meet on Saturday.",
++      "I free weekend maybe.",
++      "No meeting yes."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-26",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Prepositions",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 12,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We have ___ this client before.",
++    "answer": "met",
++    "explanation": "Present perfect links past experience to now.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-27",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 14,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: I am interested ___ working abroad.",
++    "answer": "in",
++    "explanation": "The adjective 'interested' takes the preposition 'in'.",
++    "options": [
++      "on",
++      "at",
++      "in",
++      "for"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-28",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Conditionals",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 16,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "They were not ready for the demo",
++    "explanation": "Negative past forms use 'were not' before the adjective.",
++    "options": null,
++    "sentenceParts": [
++      "They",
++      "were not",
++      "ready",
++      "for the demo"
++    ]
++  },
++  {
++    "id": "gen-29",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Collocations",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 10,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I missed the bus, so I walked to class.",
++    "explanation": "Notice the comma joining two related clauses.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-30",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Professional Tone",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 12,
++    "type": "DIALOGUE",
++    "prompt": "Manager: This timeline feels too tight.\nYou:",
++    "answer": "I understand. We can prioritize key tasks first.",
++    "explanation": "Professional replies acknowledge concern and offer a practical solution.",
++    "options": [
++      "I understand. We can prioritize key tasks first.",
++      "Timeline tight okay ignore.",
++      "You are wrong."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-31",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Simple",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 14,
++    "type": "GAP_FILL",
++    "prompt": "Complete: If I had more time, I ___ a short course.",
++    "answer": "would take",
++    "explanation": "Second conditional uses would + base verb.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-32",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Simple",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 16,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: By 2028, they ___ in three countries.",
++    "answer": "will have operated",
++    "explanation": "Future perfect fits an action completed before a future point.",
++    "options": [
++      "operate",
++      "operated",
++      "will have operated",
++      "have operating"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-33",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Present Perfect",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 10,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "I usually review vocabulary before breakfast",
++    "explanation": "Adverbs of frequency usually come before the main verb.",
++    "options": null,
++    "sentenceParts": [
++      "I",
++      "usually",
++      "review vocabulary",
++      "before breakfast"
++    ]
++  },
++  {
++    "id": "gen-34",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Past Perfect",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 12,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "Could you send the updated file by noon?",
++    "explanation": "A polite request often starts with 'Could you'.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-35",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Articles",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 14,
++    "type": "DIALOGUE",
++    "prompt": "Colleague: Can you review my draft today?\nYou:",
++    "answer": "Sure, I can review it after lunch.",
++    "explanation": "A concise helpful response sounds collaborative.",
++    "options": [
++      "Sure, I can review it after lunch.",
++      "Review lunch after can I.",
++      "No because yes."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-36",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Prepositions",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 16,
++    "type": "GAP_FILL",
++    "prompt": "Complete: He apologized because he had ___ the deadline.",
++    "answer": "missed",
++    "explanation": "Past perfect describes an earlier past event.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-37",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 10,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: This report is ___ than the previous version.",
++    "answer": "clearer",
++    "explanation": "Use the comparative adjective form here.",
++    "options": [
++      "clear",
++      "clearer",
++      "clearest",
++      "more clear"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-38",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Conditionals",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 12,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we revisit that point after lunch",
++    "explanation": "This is a polite question pattern used in discussion.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "revisit",
++      "that point",
++      "after lunch"
++    ]
++  },
++  {
++    "id": "gen-39",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Collocations",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 14,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "We need a clearer timeline for this project.",
++    "explanation": "Comparative adjective 'clearer' is natural in planning discussions.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-40",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Professional Tone",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 16,
++    "type": "DIALOGUE",
++    "prompt": "Client: Could we discuss pricing options?\nYou:",
++    "answer": "Absolutely, I can walk you through two options.",
++    "explanation": "This response is polite and action-oriented.",
++    "options": [
++      "Absolutely, I can walk you through two options.",
++      "Pricing no now.",
++      "I don't know maybe later maybe."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-41",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Present Simple",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 10,
++    "type": "GAP_FILL",
++    "prompt": "Complete: She ___ to the office by train every day.",
++    "answer": "goes",
++    "explanation": "Use present simple for a regular routine.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-42",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Past Simple",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 12,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: Please ___ me know if anything changes.",
++    "answer": "let",
++    "explanation": "The fixed phrase is 'please let me know'.",
++    "options": [
++      "let",
++      "to let",
++      "letting",
++      "lets"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-43",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Perfect",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 14,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "She has already sent the invoice",
++    "explanation": "In present perfect, the adverb often appears between auxiliary and participle.",
++    "options": null,
++    "sentenceParts": [
++      "She",
++      "has already",
++      "sent",
++      "the invoice"
++    ]
++  },
++  {
++    "id": "gen-44",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Perfect",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "The presentation was short but very persuasive.",
++    "explanation": "Conjunction 'but' contrasts two ideas.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-45",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Articles",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 10,
++    "type": "DIALOGUE",
++    "prompt": "Friend: Are you free this weekend?\nYou:",
++    "answer": "Yes, let's meet on Saturday.",
++    "explanation": "Choose a natural and grammatically complete reply.",
++    "options": [
++      "Yes, let's meet on Saturday.",
++      "I free weekend maybe.",
++      "No meeting yes."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-46",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Prepositions",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 12,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We have ___ this client before.",
++    "answer": "met",
++    "explanation": "Present perfect links past experience to now.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-47",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 14,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: I am interested ___ working abroad.",
++    "answer": "in",
++    "explanation": "The adjective 'interested' takes the preposition 'in'.",
++    "options": [
++      "on",
++      "at",
++      "in",
++      "for"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-48",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Conditionals",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 16,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "They were not ready for the demo",
++    "explanation": "Negative past forms use 'were not' before the adjective.",
++    "options": null,
++    "sentenceParts": [
++      "They",
++      "were not",
++      "ready",
++      "for the demo"
++    ]
++  },
++  {
++    "id": "gen-49",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Collocations",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 10,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I missed the bus, so I walked to class.",
++    "explanation": "Notice the comma joining two related clauses.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-50",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Professional Tone",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 12,
++    "type": "DIALOGUE",
++    "prompt": "Manager: This timeline feels too tight.\nYou:",
++    "answer": "I understand. We can prioritize key tasks first.",
++    "explanation": "Professional replies acknowledge concern and offer a practical solution.",
++    "options": [
++      "I understand. We can prioritize key tasks first.",
++      "Timeline tight okay ignore.",
++      "You are wrong."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-51",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Simple",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 14,
++    "type": "GAP_FILL",
++    "prompt": "Complete: If I had more time, I ___ a short course.",
++    "answer": "would take",
++    "explanation": "Second conditional uses would + base verb.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-52",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Simple",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 16,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: By 2028, they ___ in three countries.",
++    "answer": "will have operated",
++    "explanation": "Future perfect fits an action completed before a future point.",
++    "options": [
++      "operate",
++      "operated",
++      "will have operated",
++      "have operating"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-53",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Present Perfect",
++    "topic": "Friends",
++    "tags": [
++      "friends"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 10,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "I usually review vocabulary before breakfast",
++    "explanation": "Adverbs of frequency usually come before the main verb.",
++    "options": null,
++    "sentenceParts": [
++      "I",
++      "usually",
++      "review vocabulary",
++      "before breakfast"
++    ]
++  },
++  {
++    "id": "gen-54",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Past Perfect",
++    "topic": "Food",
++    "tags": [
++      "food"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 12,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "Could you send the updated file by noon?",
++    "explanation": "A polite request often starts with 'Could you'.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-55",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Articles",
++    "topic": "Planning",
++    "tags": [
++      "planning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 14,
++    "type": "DIALOGUE",
++    "prompt": "Colleague: Can you review my draft today?\nYou:",
++    "answer": "Sure, I can review it after lunch.",
++    "explanation": "A concise helpful response sounds collaborative.",
++    "options": [
++      "Sure, I can review it after lunch.",
++      "Review lunch after can I.",
++      "No because yes."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-56",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Prepositions",
++    "topic": "Technology",
++    "tags": [
++      "technology"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 1,
++    "xp": 16,
++    "type": "GAP_FILL",
++    "prompt": "Complete: He apologized because he had ___ the deadline.",
++    "answer": "missed",
++    "explanation": "Past perfect describes an earlier past event.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-57",
++    "cefr": "A2",
++    "skill": "Grammar",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Daily routines",
++    "tags": [
++      "daily-routines"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 2,
++    "xp": 10,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the best form: This report is ___ than the previous version.",
++    "answer": "clearer",
++    "explanation": "Use the comparative adjective form here.",
++    "options": [
++      "clear",
++      "clearer",
++      "clearest",
++      "more clear"
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-58",
++    "cefr": "B1",
++    "skill": "Vocabulary",
++    "grammarPoint": "Conditionals",
++    "topic": "Travel",
++    "tags": [
++      "travel"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 3,
++    "xp": 12,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we revisit that point after lunch",
++    "explanation": "This is a polite question pattern used in discussion.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "revisit",
++      "that point",
++      "after lunch"
++    ]
++  },
++  {
++    "id": "gen-59",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Collocations",
++    "topic": "Health",
++    "tags": [
++      "health"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 4,
++    "xp": 14,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "We need a clearer timeline for this project.",
++    "explanation": "Comparative adjective 'clearer' is natural in planning discussions.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "gen-60",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Professional Tone",
++    "topic": "Learning",
++    "tags": [
++      "learning"
++    ],
++    "isBusiness": false,
++    "scenarioPack": null,
++    "difficulty": 5,
++    "xp": 16,
++    "type": "DIALOGUE",
++    "prompt": "Client: Could we discuss pricing options?\nYou:",
++    "answer": "Absolutely, I can walk you through two options.",
++    "explanation": "This response is polite and action-oriented.",
++    "options": [
++      "Absolutely, I can walk you through two options.",
++      "Pricing no now.",
++      "I don't know maybe later maybe."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-1",
++    "cefr": "B1",
++    "skill": "Business Communication",
++    "grammarPoint": "Present Perfect",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-2",
++    "cefr": "B2",
++    "skill": "Writing",
++    "grammarPoint": "Past Perfect",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-3",
++    "cefr": "C1",
++    "skill": "Listening",
++    "grammarPoint": "Articles",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-4",
++    "cefr": "B1",
++    "skill": "Negotiation",
++    "grammarPoint": "Prepositions",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-5",
++    "cefr": "B2",
++    "skill": "Business Communication",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-6",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Conditionals",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-7",
++    "cefr": "B1",
++    "skill": "Listening",
++    "grammarPoint": "Collocations",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-8",
++    "cefr": "B2",
++    "skill": "Negotiation",
++    "grammarPoint": "Professional Tone",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-9",
++    "cefr": "C1",
++    "skill": "Business Communication",
++    "grammarPoint": "Present Simple",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-10",
++    "cefr": "B1",
++    "skill": "Writing",
++    "grammarPoint": "Past Simple",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-11",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Present Perfect",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-12",
++    "cefr": "C1",
++    "skill": "Negotiation",
++    "grammarPoint": "Past Perfect",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-13",
++    "cefr": "B1",
++    "skill": "Business Communication",
++    "grammarPoint": "Articles",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-14",
++    "cefr": "B2",
++    "skill": "Writing",
++    "grammarPoint": "Prepositions",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-15",
++    "cefr": "C1",
++    "skill": "Listening",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-16",
++    "cefr": "B1",
++    "skill": "Negotiation",
++    "grammarPoint": "Conditionals",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-17",
++    "cefr": "B2",
++    "skill": "Business Communication",
++    "grammarPoint": "Collocations",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-18",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Professional Tone",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-19",
++    "cefr": "B1",
++    "skill": "Listening",
++    "grammarPoint": "Present Simple",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-20",
++    "cefr": "B2",
++    "skill": "Negotiation",
++    "grammarPoint": "Past Simple",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-21",
++    "cefr": "C1",
++    "skill": "Business Communication",
++    "grammarPoint": "Present Perfect",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-22",
++    "cefr": "B1",
++    "skill": "Writing",
++    "grammarPoint": "Past Perfect",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-23",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Articles",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-24",
++    "cefr": "C1",
++    "skill": "Negotiation",
++    "grammarPoint": "Prepositions",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-25",
++    "cefr": "B1",
++    "skill": "Business Communication",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-26",
++    "cefr": "B2",
++    "skill": "Writing",
++    "grammarPoint": "Conditionals",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-27",
++    "cefr": "C1",
++    "skill": "Listening",
++    "grammarPoint": "Collocations",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-28",
++    "cefr": "B1",
++    "skill": "Negotiation",
++    "grammarPoint": "Professional Tone",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-29",
++    "cefr": "B2",
++    "skill": "Business Communication",
++    "grammarPoint": "Present Simple",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-30",
++    "cefr": "C1",
++    "skill": "Writing",
++    "grammarPoint": "Past Simple",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-31",
++    "cefr": "B1",
++    "skill": "Listening",
++    "grammarPoint": "Present Perfect",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-32",
++    "cefr": "B2",
++    "skill": "Negotiation",
++    "grammarPoint": "Past Perfect",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-33",
++    "cefr": "C1",
++    "skill": "Business Communication",
++    "grammarPoint": "Articles",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-34",
++    "cefr": "B1",
++    "skill": "Writing",
++    "grammarPoint": "Prepositions",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-35",
++    "cefr": "B2",
++    "skill": "Listening",
++    "grammarPoint": "Modal Verbs",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-36",
++    "cefr": "C1",
++    "skill": "Negotiation",
++    "grammarPoint": "Conditionals",
++    "topic": "Meetings",
++    "tags": [
++      "business",
++      "meetings"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Meetings",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "GAP_FILL",
++    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
++    "answer": "finalize",
++    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-37",
++    "cefr": "B1",
++    "skill": "Business Communication",
++    "grammarPoint": "Collocations",
++    "topic": "Presentations",
++    "tags": [
++      "business",
++      "presentations"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Presentations",
++    "difficulty": 2,
++    "xp": 12,
++    "type": "MULTIPLE_CHOICE",
++    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
++    "answer": "Could you please share the slides when you have a moment?",
++    "explanation": "This option sounds polite and professional while keeping the request clear.",
++    "options": [
++      "Send me the slides now.",
++      "Could you please share the slides when you have a moment?",
++      "You must send slides immediately.",
++      "Slides now please fast."
++    ],
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-38",
++    "cefr": "B2",
++    "skill": "Writing",
++    "grammarPoint": "Professional Tone",
++    "topic": "Email Writing",
++    "tags": [
++      "business",
++      "email-writing"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Email Writing",
++    "difficulty": 3,
++    "xp": 14,
++    "type": "SENTENCE_ORDER",
++    "prompt": "Arrange the sentence.",
++    "answer": "Could we review the key risks before launch?",
++    "explanation": "A soft modal question is effective in professional meetings.",
++    "options": null,
++    "sentenceParts": [
++      "Could we",
++      "review",
++      "the key risks",
++      "before launch?"
++    ]
++  },
++  {
++    "id": "biz-39",
++    "cefr": "C1",
++    "skill": "Listening",
++    "grammarPoint": "Present Simple",
++    "topic": "Negotiation",
++    "tags": [
++      "business",
++      "negotiation"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Negotiation",
++    "difficulty": 4,
++    "xp": 16,
++    "type": "DICTATION",
++    "prompt": "Listen and type the sentence.",
++    "answer": "I appreciate your feedback, and I will revise the proposal today.",
++    "explanation": "This sentence models polite acknowledgement and commitment.",
++    "options": null,
++    "sentenceParts": null
++  },
++  {
++    "id": "biz-40",
++    "cefr": "B1",
++    "skill": "Negotiation",
++    "grammarPoint": "Past Simple",
++    "topic": "Small Talk",
++    "tags": [
++      "business",
++      "small-talk"
++    ],
++    "isBusiness": true,
++    "scenarioPack": "Small Talk",
++    "difficulty": 5,
++    "xp": 18,
++    "type": "DIALOGUE",
++    "prompt": "Client: The budget is higher than expected.\nYou:",
++    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
++    "explanation": "The best response is empathetic and proposes a constructive next step.",
++    "options": [
++      "I understand; we can adjust scope and prioritize high-impact items.",
++      "Budget high, not my problem.",
++      "No changes possible, bye.",
++      "Maybe something later."
++    ],
++    "sentenceParts": null
++  }
++]
+\ No newline at end of file
+diff --git a/docs_ARCHITECTURE.md b/docs_ARCHITECTURE.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..b65ceb0c2e555278cf140de5b597586490fb0021
+--- /dev/null
++++ b/docs_ARCHITECTURE.md
+@@ -0,0 +1,58 @@
++# FluentForge Implementation Plan
++
++## Milestone Plan (8 steps)
++1. Establish architecture + design tokens + route skeletons.
++2. Upgrade auth flows (register/login/forgot placeholder), validation, and rate limiting UX.
++3. Redesign public marketing homepage with sticky nav, feature cards, social proof, FAQ accordion, and footer.
++4. Add pricing page and monetisation-ready free/pro gating copy and CTAs.
++5. Expand Prisma schema for exercises, attempts, activity, bookmarks, and scenario packs.
++6. Build reusable exercise engine with level filter, instant feedback/explanations, report item, and optional timer.
++7. Build dashboard + business mode (packs, useful phrase bookmarks, recent activity, continue recommendation).
++8. Seed high-quality exercise content (60 general + 40 business), refresh README and run checks.
++
++## Database Schema Outline
++- User: id, email, passwordHash, role, tier, xp, level, streak, dailyXp, lastStudyAt.
++- Exercise: id, type, prompt, answer, explanation, options, sentenceParts, cefr, skill, grammarPoint, topic, tags, isBusiness, scenarioPack.
++- Attempt: id, userId, exerciseId, response, correct, timeSpentSec, xpAwarded, createdAt.
++- SkillProgress: id, userId, skill, attempts, correct, accuracy.
++- Activity: id, userId, label, metadata, createdAt.
++- PhraseBookmark: id, userId, phrase, category, createdAt.
++- ReportedItem: id, userId, exerciseId, reason, createdAt.
++
++## Route Map
++### Public
++- /
++- /pricing
++- /login
++- /register
++- /forgot-password
++
++### Authenticated
++- /app
++- /app/practice
++- /app/business
++
++### API
++- /api/auth/register
++- /api/auth/login
++- /api/auth/logout
++- /api/auth/forgot-password (placeholder)
++- /api/exercises
++- /api/attempt
++- /api/report
++- /api/bookmarks
++- /api/progress
++
++## Component + Style Guide
++- Color tokens:
++  - `brand` (primary indigo), `mint` (success), `amber` (streak), `slate` neutrals.
++- Typography:
++  - Headline: `font-extrabold`/`font-black`
++  - Body: `text-slate-600` with comfortable line-height
++- Spacing:
++  - Sections use `.section` + 80–112px vertical rhythm
++  - Cards use 24px padding and 16px internal spacing
++- Components:
++  - `SiteHeader`, `SiteFooter`, `FaqAccordion`, `ModeCard`, `ProgressRing`, `ExerciseEngine`
++- Motion:
++  - subtle `hover:-translate-y-0.5`, soft shadow transitions, animated progress bars.
+diff --git a/lib/auth.ts b/lib/auth.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..626f032203610b7ce0713026750dbd3289b1a859
+--- /dev/null
++++ b/lib/auth.ts
+@@ -0,0 +1,64 @@
++import bcrypt from "bcryptjs";
++import { SignJWT, jwtVerify } from "jose";
++import { cookies } from "next/headers";
++import { redirect } from "next/navigation";
++
++const secret = new TextEncoder().encode(process.env.JWT_SECRET || "dev-secret");
++const COOKIE_NAME = "langapp_session";
++
++export async function hashPassword(password: string) {
++  return bcrypt.hash(password, 12);
++}
++
++export async function comparePassword(password: string, hash: string) {
++  return bcrypt.compare(password, hash);
++}
++
++export async function signSession(payload: { userId: string; email: string; role: string }) {
++  return new SignJWT(payload)
++    .setProtectedHeader({ alg: "HS256" })
++    .setIssuedAt()
++    .setExpirationTime("7d")
++    .sign(secret);
++}
++
++export async function verifySession(token: string) {
++  const { payload } = await jwtVerify(token, secret);
++  return payload as { userId: string; email: string; role: string };
++}
++
++export async function createSessionCookie(token: string) {
++  cookies().set(COOKIE_NAME, token, {
++    httpOnly: true,
++    secure: process.env.NODE_ENV === "production",
++    sameSite: "lax",
++    path: "/",
++    maxAge: 60 * 60 * 24 * 7
++  });
++}
++
++export function clearSessionCookie() {
++  cookies().delete(COOKIE_NAME);
++}
++
++export async function getSession() {
++  const token = cookies().get(COOKIE_NAME)?.value;
++  if (!token) return null;
++  try {
++    return await verifySession(token);
++  } catch {
++    return null;
++  }
++}
++
++export async function requireSession() {
++  const session = await getSession();
++  if (!session) redirect("/login");
++  return session;
++}
++
++export async function requireApiSession() {
++  const session = await getSession();
++  if (!session) throw new Error("UNAUTHORIZED");
++  return session;
++}
+diff --git a/lib/content.ts b/lib/content.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce0effcd3f51183b40033e5104f8ca93eeac59a0
+--- /dev/null
++++ b/lib/content.ts
+@@ -0,0 +1,31 @@
++import exercisesRaw from "@/data/exercises.json";
++import packsRaw from "@/data/business-packs.json";
++
++export type Exercise = {
++  id: string;
++  type: "GAP_FILL" | "MULTIPLE_CHOICE" | "SENTENCE_ORDER" | "DICTATION" | "DIALOGUE";
++  prompt: string;
++  answer: string;
++  explanation: string;
++  options?: string[] | null;
++  sentenceParts?: string[] | null;
++  cefr: "A2" | "B1" | "B2" | "C1";
++  skill: string;
++  grammarPoint: string;
++  topic: string;
++  tags: string[];
++  isBusiness: boolean;
++  scenarioPack?: string | null;
++  difficulty: number;
++  xp: number;
++};
++
++export type ScenarioPack = {
++  name: string;
++  description: string;
++  keyPhrases: string[];
++  vocab: string[];
++};
++
++export const exerciseSeed = exercisesRaw as Exercise[];
++export const scenarioPacks = packsRaw as ScenarioPack[];
+diff --git a/lib/prisma.ts b/lib/prisma.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce9809aaf9d2b9f0b3f530c9e013fe23272312c3
+--- /dev/null
++++ b/lib/prisma.ts
+@@ -0,0 +1,8 @@
++import { PrismaClient } from "@prisma/client";
++
++declare global {
++  var prisma: PrismaClient | undefined;
++}
++
++export const prisma = global.prisma || new PrismaClient();
++if (process.env.NODE_ENV !== "production") global.prisma = prisma;
+diff --git a/lib/rate-limit.ts b/lib/rate-limit.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f39c4ff991865523e08e7466ac1aa62d85c8e11e
+--- /dev/null
++++ b/lib/rate-limit.ts
+@@ -0,0 +1,16 @@
++const bucket = new Map<string, { count: number; resetAt: number }>();
++
++export function isRateLimited(key: string, limit = 10, windowMs = 60000) {
++  const now = Date.now();
++  const entry = bucket.get(key);
++
++  if (!entry || now > entry.resetAt) {
++    bucket.set(key, { count: 1, resetAt: now + windowMs });
++    return false;
++  }
++
++  if (entry.count >= limit) return true;
++  entry.count += 1;
++  bucket.set(key, entry);
++  return false;
++}
+diff --git a/lib/utils.ts b/lib/utils.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a5ef193506d07d0459fec4f187af08283094d7c8
+--- /dev/null
++++ b/lib/utils.ts
+@@ -0,0 +1,6 @@
++import { clsx, type ClassValue } from "clsx";
++import { twMerge } from "tailwind-merge";
++
++export function cn(...inputs: ClassValue[]) {
++  return twMerge(clsx(inputs));
++}
+diff --git a/next-env.d.ts b/next-env.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..84ab714bdef68903103f153806cfe168ecbb94f8
+--- /dev/null
++++ b/next-env.d.ts
+@@ -0,0 +1,4 @@
++/// <reference types="next" />
++/// <reference types="next/image-types/global" />
++
++// NOTE: This file should not be edited
+diff --git a/next.config.mjs b/next.config.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b44fec7638e98aaaddf629249bfaabeb6ca0bd67
+--- /dev/null
++++ b/next.config.mjs
+@@ -0,0 +1,8 @@
++/** @type {import('next').NextConfig} */
++const nextConfig = {
++  experimental: {
++    typedRoutes: true
++  }
++};
++
++export default nextConfig;
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..f3b4610ee28e91d9ffe67473135b67b13240b061
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,38 @@
++{
++  "name": "language-app",
++  "version": "0.1.0",
++  "private": true,
++  "scripts": {
++    "dev": "next dev",
++    "build": "next build",
++    "start": "next start",
++    "lint": "next lint",
++    "seed": "tsx prisma/seed.ts",
++    "db:push": "prisma db push",
++    "content:add": "tsx scripts/add-content-item.ts",
++    "dev:easy": "node scripts/dev-easy.mjs"
++  },
++  "dependencies": {
++    "@prisma/client": "^5.22.0",
++    "bcryptjs": "^2.4.3",
++    "clsx": "^2.1.1",
++    "jose": "^5.9.6",
++    "lucide-react": "^0.468.0",
++    "next": "14.2.20",
++    "react": "18.3.1",
++    "react-dom": "18.3.1",
++    "tailwind-merge": "^2.5.5",
++    "zod": "^3.24.1"
++  },
++  "devDependencies": {
++    "@types/node": "^22.10.2",
++    "@types/react": "^18.3.13",
++    "@types/react-dom": "^18.3.1",
++    "autoprefixer": "^10.4.20",
++    "postcss": "^8.4.49",
++    "prisma": "^5.22.0",
++    "tailwindcss": "^3.4.16",
++    "tsx": "^4.19.2",
++    "typescript": "^5.7.2"
++  }
++}
+diff --git a/postcss.config.mjs b/postcss.config.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba80730477d1dd22b1484282d594f2e5dda4785a
+--- /dev/null
++++ b/postcss.config.mjs
+@@ -0,0 +1,6 @@
++export default {
++  plugins: {
++    tailwindcss: {},
++    autoprefixer: {}
++  }
++};
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab67637a2f208eecff3f0bc1329a7f1482e1d887
+--- /dev/null
++++ b/prisma/schema.prisma
+@@ -0,0 +1,124 @@
++generator client {
++  provider = "prisma-client-js"
++}
++
++datasource db {
++  provider = "sqlite"
++  url      = env("DATABASE_URL")
++}
++
++enum Role {
++  USER
++  ADMIN
++}
++
++enum Tier {
++  FREE
++  PRO
++}
++
++enum ExerciseType {
++  GAP_FILL
++  MULTIPLE_CHOICE
++  SENTENCE_ORDER
++  DICTATION
++  DIALOGUE
++}
++
++model User {
++  id          String           @id @default(cuid())
++  email       String           @unique
++  password    String
++  name        String?
++  role        Role             @default(USER)
++  tier        Tier             @default(FREE)
++  xp          Int              @default(0)
++  level       Int              @default(1)
++  streak      Int              @default(0)
++  dailyXp     Int              @default(0)
++  lastStudyAt DateTime?
++  createdAt   DateTime         @default(now())
++  updatedAt   DateTime         @updatedAt
++  attempts    Attempt[]
++  progress    SkillStats[]
++  activities  Activity[]
++  bookmarks   PhraseBookmark[]
++  reports     ReportedItem[]
++}
++
++model Exercise {
++  id           String        @id
++  type         ExerciseType
++  prompt       String
++  answer       String
++  explanation  String
++  options      String?
++  sentenceParts String?
++  cefr         String
++  skill        String
++  grammarPoint String
++  topic        String
++  tags         String
++  isBusiness   Boolean       @default(false)
++  scenarioPack String?
++  difficulty   Int           @default(1)
++  xp           Int           @default(10)
++  attempts     Attempt[]
++  reports      ReportedItem[]
++}
++
++model Attempt {
++  id          String   @id @default(cuid())
++  userId      String
++  exerciseId  String
++  response    String
++  correct     Boolean
++  timeSpentSec Int
++  xpAwarded   Int
++  createdAt   DateTime @default(now())
++  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++  exercise    Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
++}
++
++model SkillStats {
++  id        String   @id @default(cuid())
++  userId    String
++  skill     String
++  attempts  Int      @default(0)
++  correct   Int      @default(0)
++  accuracy  Float    @default(0)
++  updatedAt DateTime @updatedAt
++  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++
++  @@unique([userId, skill])
++}
++
++model Activity {
++  id        String   @id @default(cuid())
++  userId    String
++  label     String
++  metadata  String?
++  createdAt DateTime @default(now())
++  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++}
++
++model PhraseBookmark {
++  id        String   @id @default(cuid())
++  userId    String
++  phrase    String
++  category  String
++  createdAt DateTime @default(now())
++  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++
++  @@unique([userId, phrase])
++}
++
++model ReportedItem {
++  id         String   @id @default(cuid())
++  userId     String
++  exerciseId String
++  reason     String
++  createdAt  DateTime @default(now())
++  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
++}
+diff --git a/prisma/seed.ts b/prisma/seed.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..990d4cd84e9abbdc8a0fa5c33c4e9579c7aceb9d
+--- /dev/null
++++ b/prisma/seed.ts
+@@ -0,0 +1,40 @@
++import { PrismaClient } from "@prisma/client";
++import bcrypt from "bcryptjs";
++import { exerciseSeed } from "../lib/content";
++
++const prisma = new PrismaClient();
++
++async function main() {
++  const email = "demo@fluentforge.dev";
++  const exists = await prisma.user.findUnique({ where: { email } });
++  if (!exists) {
++    await prisma.user.create({
++      data: {
++        email,
++        password: await bcrypt.hash("password123", 12),
++        role: "ADMIN",
++        tier: "PRO"
++      }
++    });
++  }
++
++  for (const ex of exerciseSeed) {
++    await prisma.exercise.upsert({
++      where: { id: ex.id },
++      create: {
++        ...ex,
++        options: ex.options ? JSON.stringify(ex.options) : null,
++        sentenceParts: ex.sentenceParts ? JSON.stringify(ex.sentenceParts) : null,
++        tags: JSON.stringify(ex.tags)
++      },
++      update: {
++        ...ex,
++        options: ex.options ? JSON.stringify(ex.options) : null,
++        sentenceParts: ex.sentenceParts ? JSON.stringify(ex.sentenceParts) : null,
++        tags: JSON.stringify(ex.tags)
++      }
++    });
++  }
++}
++
++main().finally(() => prisma.$disconnect());
+diff --git a/scripts/add-content-item.ts b/scripts/add-content-item.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d7a15c2d9b23fc560daaa98efe8f76276706703a
+--- /dev/null
++++ b/scripts/add-content-item.ts
+@@ -0,0 +1,19 @@
++import fs from "node:fs/promises";
++import path from "node:path";
++
++async function run() {
++  const raw = process.argv.slice(2).join(" ");
++  if (!raw) {
++    console.error("Provide an exercise JSON object as argument.");
++    process.exit(1);
++  }
++
++  const item = JSON.parse(raw);
++  const file = path.join(process.cwd(), "data", "exercises.json");
++  const current = JSON.parse(await fs.readFile(file, "utf8"));
++  current.push(item);
++  await fs.writeFile(file, JSON.stringify(current, null, 2));
++  console.log(`Added item ${item.id}`);
++}
++
++run();
+diff --git a/scripts/dev-easy.mjs b/scripts/dev-easy.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d9854fa3bb1688cbecc388af6d640ad1908ef8aa
+--- /dev/null
++++ b/scripts/dev-easy.mjs
+@@ -0,0 +1,24 @@
++import { existsSync, copyFileSync } from 'node:fs';
++import { spawnSync } from 'node:child_process';
++
++function run(cmd, args) {
++  const result = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
++  if (result.status !== 0) process.exit(result.status ?? 1);
++}
++
++if (!existsSync('.env') && existsSync('.env.example')) {
++  copyFileSync('.env.example', '.env');
++  console.log('✅ Created .env from .env.example');
++}
++
++if (!existsSync('node_modules')) {
++  console.log('📦 Installing dependencies...');
++  run('npm', ['install']);
++}
++
++console.log('🗄️  Preparing database...');
++run('npm', ['run', 'db:push']);
++run('npm', ['run', 'seed']);
++
++console.log('🚀 Starting app on http://localhost:3000 ...');
++run('npm', ['run', 'dev']);
+diff --git a/tailwind.config.ts b/tailwind.config.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8f6bb6b352af9095687fb7dd1a3b52479151119
+--- /dev/null
++++ b/tailwind.config.ts
+@@ -0,0 +1,28 @@
++import type { Config } from "tailwindcss";
++
++const config: Config = {
++  content: [
++    "./app/**/*.{js,ts,jsx,tsx,mdx}",
++    "./components/**/*.{js,ts,jsx,tsx,mdx}",
++    "./lib/**/*.{js,ts,jsx,tsx,mdx}"
++  ],
++  theme: {
++    extend: {
++      colors: {
++        brand: {
++          50: "#f5f8ff",
++          100: "#e8efff",
++          500: "#5368ff",
++          600: "#3d53f5",
++          700: "#2c3fcb"
++        }
++      },
++      boxShadow: {
++        card: "0 10px 30px rgba(83, 104, 255, 0.15)"
++      }
++    }
++  },
++  plugins: []
++};
++
++export default config;
+diff --git a/tsconfig.json b/tsconfig.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6dfdf9a04ec954fc5989f648e17fa41f66338bb
+--- /dev/null
++++ b/tsconfig.json
+@@ -0,0 +1,23 @@
++{
++  "compilerOptions": {
++    "target": "ES2020",
++    "lib": ["dom", "dom.iterable", "esnext"],
++    "allowJs": false,
++    "skipLibCheck": true,
++    "strict": true,
++    "noEmit": true,
++    "esModuleInterop": true,
++    "module": "esnext",
++    "moduleResolution": "bundler",
++    "resolveJsonModule": true,
++    "isolatedModules": true,
++    "jsx": "preserve",
++    "incremental": true,
++    "plugins": [{ "name": "next" }],
++    "paths": {
++      "@/*": ["./*"]
++    }
++  },
++  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
++  "exclude": ["node_modules"]
++}

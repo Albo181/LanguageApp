@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Tier {
+  FREE
+  PRO
+}
+
+enum ExerciseType {
+  GAP_FILL
+  MULTIPLE_CHOICE
+  SENTENCE_ORDER
+  DICTATION
+  DIALOGUE
+}
+
+model User {
+  id          String           @id @default(cuid())
+  email       String           @unique
+  password    String
+  name        String?
+  role        Role             @default(USER)
+  tier        Tier             @default(FREE)
+  xp          Int              @default(0)
+  level       Int              @default(1)
+  streak      Int              @default(0)
+  dailyXp     Int              @default(0)
+  lastStudyAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  attempts    Attempt[]
+  progress    SkillStats[]
+  activities  Activity[]
+  bookmarks   PhraseBookmark[]
+  reports     ReportedItem[]
+}
+
+model Exercise {
+  id           String        @id
+  type         ExerciseType
+  prompt       String
+  answer       String
+  explanation  String
+  options      String?
+  sentenceParts String?
+  cefr         String
+  skill        String
+  grammarPoint String
+  topic        String
+  tags         String
+  isBusiness   Boolean       @default(false)
+  scenarioPack String?
+  difficulty   Int           @default(1)
+  xp           Int           @default(10)
+  attempts     Attempt[]
+  reports      ReportedItem[]
+}
+
+model Attempt {
+  id          String   @id @default(cuid())
+  userId      String
+  exerciseId  String
+  response    String
+  correct     Boolean
+  timeSpentSec Int
+  xpAwarded   Int
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise    Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+}
+
+model SkillStats {
+  id        String   @id @default(cuid())
+  userId    String
+  skill     String
+  attempts  Int      @default(0)
+  correct   Int      @default(0)
+  accuracy  Float    @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skill])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  metadata  String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PhraseBookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  phrase    String
+  category  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, phrase])
+}
+
+model ReportedItem {
+  id         String   @id @default(cuid())
+  userId     String
+  exerciseId String
+  reason     String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,2330 @@
+[
+  {
+    "id": "gen-1",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Present Simple",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 10,
+    "type": "GAP_FILL",
+    "prompt": "Complete: She ___ to the office by train every day.",
+    "answer": "goes",
+    "explanation": "Use present simple for a regular routine.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-2",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Past Simple",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 12,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: Please ___ me know if anything changes.",
+    "answer": "let",
+    "explanation": "The fixed phrase is 'please let me know'.",
+    "options": [
+      "let",
+      "to let",
+      "letting",
+      "lets"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-3",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Perfect",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 14,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "She has already sent the invoice",
+    "explanation": "In present perfect, the adverb often appears between auxiliary and participle.",
+    "options": null,
+    "sentenceParts": [
+      "She",
+      "has already",
+      "sent",
+      "the invoice"
+    ]
+  },
+  {
+    "id": "gen-4",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Perfect",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "The presentation was short but very persuasive.",
+    "explanation": "Conjunction 'but' contrasts two ideas.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-5",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Articles",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 10,
+    "type": "DIALOGUE",
+    "prompt": "Friend: Are you free this weekend?\nYou:",
+    "answer": "Yes, let's meet on Saturday.",
+    "explanation": "Choose a natural and grammatically complete reply.",
+    "options": [
+      "Yes, let's meet on Saturday.",
+      "I free weekend maybe.",
+      "No meeting yes."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-6",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Prepositions",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 12,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We have ___ this client before.",
+    "answer": "met",
+    "explanation": "Present perfect links past experience to now.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-7",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 14,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: I am interested ___ working abroad.",
+    "answer": "in",
+    "explanation": "The adjective 'interested' takes the preposition 'in'.",
+    "options": [
+      "on",
+      "at",
+      "in",
+      "for"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-8",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Conditionals",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 16,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "They were not ready for the demo",
+    "explanation": "Negative past forms use 'were not' before the adjective.",
+    "options": null,
+    "sentenceParts": [
+      "They",
+      "were not",
+      "ready",
+      "for the demo"
+    ]
+  },
+  {
+    "id": "gen-9",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Collocations",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 10,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I missed the bus, so I walked to class.",
+    "explanation": "Notice the comma joining two related clauses.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-10",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Professional Tone",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 12,
+    "type": "DIALOGUE",
+    "prompt": "Manager: This timeline feels too tight.\nYou:",
+    "answer": "I understand. We can prioritize key tasks first.",
+    "explanation": "Professional replies acknowledge concern and offer a practical solution.",
+    "options": [
+      "I understand. We can prioritize key tasks first.",
+      "Timeline tight okay ignore.",
+      "You are wrong."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-11",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Simple",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 14,
+    "type": "GAP_FILL",
+    "prompt": "Complete: If I had more time, I ___ a short course.",
+    "answer": "would take",
+    "explanation": "Second conditional uses would + base verb.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-12",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Simple",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 16,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: By 2028, they ___ in three countries.",
+    "answer": "will have operated",
+    "explanation": "Future perfect fits an action completed before a future point.",
+    "options": [
+      "operate",
+      "operated",
+      "will have operated",
+      "have operating"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-13",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Present Perfect",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 10,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "I usually review vocabulary before breakfast",
+    "explanation": "Adverbs of frequency usually come before the main verb.",
+    "options": null,
+    "sentenceParts": [
+      "I",
+      "usually",
+      "review vocabulary",
+      "before breakfast"
+    ]
+  },
+  {
+    "id": "gen-14",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Past Perfect",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 12,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "Could you send the updated file by noon?",
+    "explanation": "A polite request often starts with 'Could you'.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-15",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Articles",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 14,
+    "type": "DIALOGUE",
+    "prompt": "Colleague: Can you review my draft today?\nYou:",
+    "answer": "Sure, I can review it after lunch.",
+    "explanation": "A concise helpful response sounds collaborative.",
+    "options": [
+      "Sure, I can review it after lunch.",
+      "Review lunch after can I.",
+      "No because yes."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-16",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Prepositions",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 16,
+    "type": "GAP_FILL",
+    "prompt": "Complete: He apologized because he had ___ the deadline.",
+    "answer": "missed",
+    "explanation": "Past perfect describes an earlier past event.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-17",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 10,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: This report is ___ than the previous version.",
+    "answer": "clearer",
+    "explanation": "Use the comparative adjective form here.",
+    "options": [
+      "clear",
+      "clearer",
+      "clearest",
+      "more clear"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-18",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Conditionals",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 12,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we revisit that point after lunch",
+    "explanation": "This is a polite question pattern used in discussion.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "revisit",
+      "that point",
+      "after lunch"
+    ]
+  },
+  {
+    "id": "gen-19",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Collocations",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 14,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "We need a clearer timeline for this project.",
+    "explanation": "Comparative adjective 'clearer' is natural in planning discussions.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-20",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Professional Tone",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 16,
+    "type": "DIALOGUE",
+    "prompt": "Client: Could we discuss pricing options?\nYou:",
+    "answer": "Absolutely, I can walk you through two options.",
+    "explanation": "This response is polite and action-oriented.",
+    "options": [
+      "Absolutely, I can walk you through two options.",
+      "Pricing no now.",
+      "I don't know maybe later maybe."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-21",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Present Simple",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 10,
+    "type": "GAP_FILL",
+    "prompt": "Complete: She ___ to the office by train every day.",
+    "answer": "goes",
+    "explanation": "Use present simple for a regular routine.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-22",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Past Simple",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 12,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: Please ___ me know if anything changes.",
+    "answer": "let",
+    "explanation": "The fixed phrase is 'please let me know'.",
+    "options": [
+      "let",
+      "to let",
+      "letting",
+      "lets"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-23",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Perfect",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 14,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "She has already sent the invoice",
+    "explanation": "In present perfect, the adverb often appears between auxiliary and participle.",
+    "options": null,
+    "sentenceParts": [
+      "She",
+      "has already",
+      "sent",
+      "the invoice"
+    ]
+  },
+  {
+    "id": "gen-24",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Perfect",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "The presentation was short but very persuasive.",
+    "explanation": "Conjunction 'but' contrasts two ideas.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-25",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Articles",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 10,
+    "type": "DIALOGUE",
+    "prompt": "Friend: Are you free this weekend?\nYou:",
+    "answer": "Yes, let's meet on Saturday.",
+    "explanation": "Choose a natural and grammatically complete reply.",
+    "options": [
+      "Yes, let's meet on Saturday.",
+      "I free weekend maybe.",
+      "No meeting yes."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-26",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Prepositions",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 12,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We have ___ this client before.",
+    "answer": "met",
+    "explanation": "Present perfect links past experience to now.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-27",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 14,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: I am interested ___ working abroad.",
+    "answer": "in",
+    "explanation": "The adjective 'interested' takes the preposition 'in'.",
+    "options": [
+      "on",
+      "at",
+      "in",
+      "for"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-28",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Conditionals",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 16,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "They were not ready for the demo",
+    "explanation": "Negative past forms use 'were not' before the adjective.",
+    "options": null,
+    "sentenceParts": [
+      "They",
+      "were not",
+      "ready",
+      "for the demo"
+    ]
+  },
+  {
+    "id": "gen-29",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Collocations",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 10,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I missed the bus, so I walked to class.",
+    "explanation": "Notice the comma joining two related clauses.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-30",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Professional Tone",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 12,
+    "type": "DIALOGUE",
+    "prompt": "Manager: This timeline feels too tight.\nYou:",
+    "answer": "I understand. We can prioritize key tasks first.",
+    "explanation": "Professional replies acknowledge concern and offer a practical solution.",
+    "options": [
+      "I understand. We can prioritize key tasks first.",
+      "Timeline tight okay ignore.",
+      "You are wrong."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-31",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Simple",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 14,
+    "type": "GAP_FILL",
+    "prompt": "Complete: If I had more time, I ___ a short course.",
+    "answer": "would take",
+    "explanation": "Second conditional uses would + base verb.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-32",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Simple",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 16,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: By 2028, they ___ in three countries.",
+    "answer": "will have operated",
+    "explanation": "Future perfect fits an action completed before a future point.",
+    "options": [
+      "operate",
+      "operated",
+      "will have operated",
+      "have operating"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-33",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Present Perfect",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 10,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "I usually review vocabulary before breakfast",
+    "explanation": "Adverbs of frequency usually come before the main verb.",
+    "options": null,
+    "sentenceParts": [
+      "I",
+      "usually",
+      "review vocabulary",
+      "before breakfast"
+    ]
+  },
+  {
+    "id": "gen-34",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Past Perfect",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 12,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "Could you send the updated file by noon?",
+    "explanation": "A polite request often starts with 'Could you'.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-35",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Articles",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 14,
+    "type": "DIALOGUE",
+    "prompt": "Colleague: Can you review my draft today?\nYou:",
+    "answer": "Sure, I can review it after lunch.",
+    "explanation": "A concise helpful response sounds collaborative.",
+    "options": [
+      "Sure, I can review it after lunch.",
+      "Review lunch after can I.",
+      "No because yes."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-36",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Prepositions",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 16,
+    "type": "GAP_FILL",
+    "prompt": "Complete: He apologized because he had ___ the deadline.",
+    "answer": "missed",
+    "explanation": "Past perfect describes an earlier past event.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-37",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 10,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: This report is ___ than the previous version.",
+    "answer": "clearer",
+    "explanation": "Use the comparative adjective form here.",
+    "options": [
+      "clear",
+      "clearer",
+      "clearest",
+      "more clear"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-38",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Conditionals",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 12,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we revisit that point after lunch",
+    "explanation": "This is a polite question pattern used in discussion.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "revisit",
+      "that point",
+      "after lunch"
+    ]
+  },
+  {
+    "id": "gen-39",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Collocations",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 14,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "We need a clearer timeline for this project.",
+    "explanation": "Comparative adjective 'clearer' is natural in planning discussions.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-40",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Professional Tone",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 16,
+    "type": "DIALOGUE",
+    "prompt": "Client: Could we discuss pricing options?\nYou:",
+    "answer": "Absolutely, I can walk you through two options.",
+    "explanation": "This response is polite and action-oriented.",
+    "options": [
+      "Absolutely, I can walk you through two options.",
+      "Pricing no now.",
+      "I don't know maybe later maybe."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-41",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Present Simple",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 10,
+    "type": "GAP_FILL",
+    "prompt": "Complete: She ___ to the office by train every day.",
+    "answer": "goes",
+    "explanation": "Use present simple for a regular routine.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-42",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Past Simple",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 12,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: Please ___ me know if anything changes.",
+    "answer": "let",
+    "explanation": "The fixed phrase is 'please let me know'.",
+    "options": [
+      "let",
+      "to let",
+      "letting",
+      "lets"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-43",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Perfect",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 14,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "She has already sent the invoice",
+    "explanation": "In present perfect, the adverb often appears between auxiliary and participle.",
+    "options": null,
+    "sentenceParts": [
+      "She",
+      "has already",
+      "sent",
+      "the invoice"
+    ]
+  },
+  {
+    "id": "gen-44",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Perfect",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "The presentation was short but very persuasive.",
+    "explanation": "Conjunction 'but' contrasts two ideas.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-45",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Articles",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 10,
+    "type": "DIALOGUE",
+    "prompt": "Friend: Are you free this weekend?\nYou:",
+    "answer": "Yes, let's meet on Saturday.",
+    "explanation": "Choose a natural and grammatically complete reply.",
+    "options": [
+      "Yes, let's meet on Saturday.",
+      "I free weekend maybe.",
+      "No meeting yes."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-46",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Prepositions",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 12,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We have ___ this client before.",
+    "answer": "met",
+    "explanation": "Present perfect links past experience to now.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-47",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 14,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: I am interested ___ working abroad.",
+    "answer": "in",
+    "explanation": "The adjective 'interested' takes the preposition 'in'.",
+    "options": [
+      "on",
+      "at",
+      "in",
+      "for"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-48",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Conditionals",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 16,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "They were not ready for the demo",
+    "explanation": "Negative past forms use 'were not' before the adjective.",
+    "options": null,
+    "sentenceParts": [
+      "They",
+      "were not",
+      "ready",
+      "for the demo"
+    ]
+  },
+  {
+    "id": "gen-49",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Collocations",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 10,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I missed the bus, so I walked to class.",
+    "explanation": "Notice the comma joining two related clauses.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-50",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Professional Tone",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 12,
+    "type": "DIALOGUE",
+    "prompt": "Manager: This timeline feels too tight.\nYou:",
+    "answer": "I understand. We can prioritize key tasks first.",
+    "explanation": "Professional replies acknowledge concern and offer a practical solution.",
+    "options": [
+      "I understand. We can prioritize key tasks first.",
+      "Timeline tight okay ignore.",
+      "You are wrong."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-51",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Simple",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 14,
+    "type": "GAP_FILL",
+    "prompt": "Complete: If I had more time, I ___ a short course.",
+    "answer": "would take",
+    "explanation": "Second conditional uses would + base verb.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-52",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Simple",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 16,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: By 2028, they ___ in three countries.",
+    "answer": "will have operated",
+    "explanation": "Future perfect fits an action completed before a future point.",
+    "options": [
+      "operate",
+      "operated",
+      "will have operated",
+      "have operating"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-53",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Present Perfect",
+    "topic": "Friends",
+    "tags": [
+      "friends"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 10,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "I usually review vocabulary before breakfast",
+    "explanation": "Adverbs of frequency usually come before the main verb.",
+    "options": null,
+    "sentenceParts": [
+      "I",
+      "usually",
+      "review vocabulary",
+      "before breakfast"
+    ]
+  },
+  {
+    "id": "gen-54",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Past Perfect",
+    "topic": "Food",
+    "tags": [
+      "food"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 12,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "Could you send the updated file by noon?",
+    "explanation": "A polite request often starts with 'Could you'.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-55",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Articles",
+    "topic": "Planning",
+    "tags": [
+      "planning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 14,
+    "type": "DIALOGUE",
+    "prompt": "Colleague: Can you review my draft today?\nYou:",
+    "answer": "Sure, I can review it after lunch.",
+    "explanation": "A concise helpful response sounds collaborative.",
+    "options": [
+      "Sure, I can review it after lunch.",
+      "Review lunch after can I.",
+      "No because yes."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-56",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Prepositions",
+    "topic": "Technology",
+    "tags": [
+      "technology"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 1,
+    "xp": 16,
+    "type": "GAP_FILL",
+    "prompt": "Complete: He apologized because he had ___ the deadline.",
+    "answer": "missed",
+    "explanation": "Past perfect describes an earlier past event.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-57",
+    "cefr": "A2",
+    "skill": "Grammar",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Daily routines",
+    "tags": [
+      "daily-routines"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 2,
+    "xp": 10,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the best form: This report is ___ than the previous version.",
+    "answer": "clearer",
+    "explanation": "Use the comparative adjective form here.",
+    "options": [
+      "clear",
+      "clearer",
+      "clearest",
+      "more clear"
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-58",
+    "cefr": "B1",
+    "skill": "Vocabulary",
+    "grammarPoint": "Conditionals",
+    "topic": "Travel",
+    "tags": [
+      "travel"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 3,
+    "xp": 12,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we revisit that point after lunch",
+    "explanation": "This is a polite question pattern used in discussion.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "revisit",
+      "that point",
+      "after lunch"
+    ]
+  },
+  {
+    "id": "gen-59",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Collocations",
+    "topic": "Health",
+    "tags": [
+      "health"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 4,
+    "xp": 14,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "We need a clearer timeline for this project.",
+    "explanation": "Comparative adjective 'clearer' is natural in planning discussions.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "gen-60",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Professional Tone",
+    "topic": "Learning",
+    "tags": [
+      "learning"
+    ],
+    "isBusiness": false,
+    "scenarioPack": null,
+    "difficulty": 5,
+    "xp": 16,
+    "type": "DIALOGUE",
+    "prompt": "Client: Could we discuss pricing options?\nYou:",
+    "answer": "Absolutely, I can walk you through two options.",
+    "explanation": "This response is polite and action-oriented.",
+    "options": [
+      "Absolutely, I can walk you through two options.",
+      "Pricing no now.",
+      "I don't know maybe later maybe."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-1",
+    "cefr": "B1",
+    "skill": "Business Communication",
+    "grammarPoint": "Present Perfect",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-2",
+    "cefr": "B2",
+    "skill": "Writing",
+    "grammarPoint": "Past Perfect",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-3",
+    "cefr": "C1",
+    "skill": "Listening",
+    "grammarPoint": "Articles",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-4",
+    "cefr": "B1",
+    "skill": "Negotiation",
+    "grammarPoint": "Prepositions",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-5",
+    "cefr": "B2",
+    "skill": "Business Communication",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-6",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Conditionals",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-7",
+    "cefr": "B1",
+    "skill": "Listening",
+    "grammarPoint": "Collocations",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-8",
+    "cefr": "B2",
+    "skill": "Negotiation",
+    "grammarPoint": "Professional Tone",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-9",
+    "cefr": "C1",
+    "skill": "Business Communication",
+    "grammarPoint": "Present Simple",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-10",
+    "cefr": "B1",
+    "skill": "Writing",
+    "grammarPoint": "Past Simple",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-11",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Present Perfect",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-12",
+    "cefr": "C1",
+    "skill": "Negotiation",
+    "grammarPoint": "Past Perfect",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-13",
+    "cefr": "B1",
+    "skill": "Business Communication",
+    "grammarPoint": "Articles",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-14",
+    "cefr": "B2",
+    "skill": "Writing",
+    "grammarPoint": "Prepositions",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-15",
+    "cefr": "C1",
+    "skill": "Listening",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-16",
+    "cefr": "B1",
+    "skill": "Negotiation",
+    "grammarPoint": "Conditionals",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-17",
+    "cefr": "B2",
+    "skill": "Business Communication",
+    "grammarPoint": "Collocations",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-18",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Professional Tone",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-19",
+    "cefr": "B1",
+    "skill": "Listening",
+    "grammarPoint": "Present Simple",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-20",
+    "cefr": "B2",
+    "skill": "Negotiation",
+    "grammarPoint": "Past Simple",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-21",
+    "cefr": "C1",
+    "skill": "Business Communication",
+    "grammarPoint": "Present Perfect",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-22",
+    "cefr": "B1",
+    "skill": "Writing",
+    "grammarPoint": "Past Perfect",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-23",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Articles",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-24",
+    "cefr": "C1",
+    "skill": "Negotiation",
+    "grammarPoint": "Prepositions",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-25",
+    "cefr": "B1",
+    "skill": "Business Communication",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-26",
+    "cefr": "B2",
+    "skill": "Writing",
+    "grammarPoint": "Conditionals",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-27",
+    "cefr": "C1",
+    "skill": "Listening",
+    "grammarPoint": "Collocations",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-28",
+    "cefr": "B1",
+    "skill": "Negotiation",
+    "grammarPoint": "Professional Tone",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-29",
+    "cefr": "B2",
+    "skill": "Business Communication",
+    "grammarPoint": "Present Simple",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-30",
+    "cefr": "C1",
+    "skill": "Writing",
+    "grammarPoint": "Past Simple",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-31",
+    "cefr": "B1",
+    "skill": "Listening",
+    "grammarPoint": "Present Perfect",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-32",
+    "cefr": "B2",
+    "skill": "Negotiation",
+    "grammarPoint": "Past Perfect",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-33",
+    "cefr": "C1",
+    "skill": "Business Communication",
+    "grammarPoint": "Articles",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-34",
+    "cefr": "B1",
+    "skill": "Writing",
+    "grammarPoint": "Prepositions",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-35",
+    "cefr": "B2",
+    "skill": "Listening",
+    "grammarPoint": "Modal Verbs",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-36",
+    "cefr": "C1",
+    "skill": "Negotiation",
+    "grammarPoint": "Conditionals",
+    "topic": "Meetings",
+    "tags": [
+      "business",
+      "meetings"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Meetings",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "GAP_FILL",
+    "prompt": "Complete: We should ___ the agenda before the meetings session starts.",
+    "answer": "finalize",
+    "explanation": "In business contexts, \"finalize the agenda\" is a natural collocation.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-37",
+    "cefr": "B1",
+    "skill": "Business Communication",
+    "grammarPoint": "Collocations",
+    "topic": "Presentations",
+    "tags": [
+      "business",
+      "presentations"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Presentations",
+    "difficulty": 2,
+    "xp": 12,
+    "type": "MULTIPLE_CHOICE",
+    "prompt": "Choose the most professional rewrite: 'Send me the slides now.'",
+    "answer": "Could you please share the slides when you have a moment?",
+    "explanation": "This option sounds polite and professional while keeping the request clear.",
+    "options": [
+      "Send me the slides now.",
+      "Could you please share the slides when you have a moment?",
+      "You must send slides immediately.",
+      "Slides now please fast."
+    ],
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-38",
+    "cefr": "B2",
+    "skill": "Writing",
+    "grammarPoint": "Professional Tone",
+    "topic": "Email Writing",
+    "tags": [
+      "business",
+      "email-writing"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Email Writing",
+    "difficulty": 3,
+    "xp": 14,
+    "type": "SENTENCE_ORDER",
+    "prompt": "Arrange the sentence.",
+    "answer": "Could we review the key risks before launch?",
+    "explanation": "A soft modal question is effective in professional meetings.",
+    "options": null,
+    "sentenceParts": [
+      "Could we",
+      "review",
+      "the key risks",
+      "before launch?"
+    ]
+  },
+  {
+    "id": "biz-39",
+    "cefr": "C1",
+    "skill": "Listening",
+    "grammarPoint": "Present Simple",
+    "topic": "Negotiation",
+    "tags": [
+      "business",
+      "negotiation"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Negotiation",
+    "difficulty": 4,
+    "xp": 16,
+    "type": "DICTATION",
+    "prompt": "Listen and type the sentence.",
+    "answer": "I appreciate your feedback, and I will revise the proposal today.",
+    "explanation": "This sentence models polite acknowledgement and commitment.",
+    "options": null,
+    "sentenceParts": null
+  },
+  {
+    "id": "biz-40",
+    "cefr": "B1",
+    "skill": "Negotiation",
+    "grammarPoint": "Past Simple",
+    "topic": "Small Talk",
+    "tags": [
+      "business",
+      "small-talk"
+    ],
+    "isBusiness": true,
+    "scenarioPack": "Small Talk",
+    "difficulty": 5,
+    "xp": 18,
+    "type": "DIALOGUE",
+    "prompt": "Client: The budget is higher than expected.\nYou:",
+    "answer": "I understand; we can adjust scope and prioritize high-impact items.",
+    "explanation": "The best response is empathetic and proposes a constructive next step.",
+    "options": [
+      "I understand; we can adjust scope and prioritize high-impact items.",
+      "Budget high, not my problem.",
+      "No changes possible, bye.",
+      "Maybe something later."
+    ],
+    "sentenceParts": null
+  }
+]

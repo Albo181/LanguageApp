@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Meetings",
+    "description": "Lead meetings clearly and diplomatically.",
+    "keyPhrases": [
+      "Could we circle back to...",
+      "Let's align on priorities",
+      "Can we clarify ownership?"
+    ],
+    "vocab": [
+      "agenda",
+      "action item",
+      "stakeholder"
+    ]
+  },
+  {
+    "name": "Presentations",
+    "description": "Present with confidence and structure.",
+    "keyPhrases": [
+      "I'd like to highlight...",
+      "To summarize...",
+      "Any questions so far?"
+    ],
+    "vocab": [
+      "insight",
+      "takeaway",
+      "visual aid"
+    ]
+  },
+  {
+    "name": "Email Writing",
+    "description": "Write concise and professional emails.",
+    "keyPhrases": [
+      "I hope you're well",
+      "Please find attached",
+      "I'd appreciate your feedback"
+    ],
+    "vocab": [
+      "follow-up",
+      "deadline",
+      "attachment"
+    ]
+  },
+  {
+    "name": "Negotiation",
+    "description": "Negotiate with tact and clarity.",
+    "keyPhrases": [
+      "We're open to discussing",
+      "Would you consider...",
+      "Let's find middle ground"
+    ],
+    "vocab": [
+      "concession",
+      "terms",
+      "counteroffer"
+    ]
+  },
+  {
+    "name": "Small Talk",
+    "description": "Build rapport before business discussions.",
+    "keyPhrases": [
+      "How has your week been?",
+      "Did you travel far?",
+      "Great weather today"
+    ],
+    "vocab": [
+      "rapport",
+      "icebreaker",
+      "casual"
+    ]
+  }
+]
